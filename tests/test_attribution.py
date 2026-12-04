@@ -32,6 +32,20 @@ def test_failure_blames_memories_whose_value_was_used():
     assert all(a.credit == 0 for a in atts.values())
 
 
+def test_failure_blames_cited_memories_without_value_overlap():
+    tr = AgentTrace({}, ["c"], {})
+    atts = Attributor(AttributionConfig(method="signals")).attribute(_ctx(), tr, False)
+    assert atts["c"].blame == 1.0 and atts["c"].cited and not atts["c"].used
+    assert atts["a"].blame == 0.0 and atts["b"].blame == 0.0
+    assert all(a.credit == 0 for a in atts.values())
+
+
+def test_failure_blames_both_cited_and_value_used_memories():
+    tr = AgentTrace({"payments.region": "us-east-1"}, ["a"], {})
+    atts = Attributor(AttributionConfig(method="signals")).attribute(_ctx(), tr, False)
+    assert atts["a"].blame == 1.0 and atts["b"].blame == 1.0 and atts["c"].blame == 0.0
+
+
 def test_loo_upgrades_necessary_and_discounts_redundant():
     tr = AgentTrace({"k": "eu-west-1"}, ["a", "r"], {"k": "eu-west-1"})
     ctx = [mk_scored("a", 0.9, text="payments eu-west-1"), mk_scored("r", 0.8, text="payments eu-west-1 again")]
