@@ -53,13 +53,13 @@ def _print_inspect(info, out) -> None:
 
 
 def cmd_shell(mem, inp=sys.stdin, out=sys.stdout) -> None:
-    """A small REPL. Commands: add, search, good [n ...], bad, list, inspect, stats, help, quit."""
+    """A small REPL. Commands: add, search, good [n ...], bad [n ...], list, inspect, stats, help, quit."""
     help_text = ("commands:\n"
                  "  add <text> [--entity E --attribute A] [--replace]   store a fact; --replace retires the older fact\n"
                  "                                          with the same entity+attribute\n"
                  "  search <question>                       retrieve memories\n"
                  "  good [n ...]                            the last search helped; n = which results you used\n"
-                 "  bad                                     the last search did not help\n"
+                 "  bad [n ...]                             the last search did not help; n = which results misled you\n"
                  "  list | inspect <id> | stats | help | quit")
     print("ReMem shell. Type 'help' for commands.", file=out)
     last = None
@@ -93,7 +93,7 @@ def cmd_shell(mem, inp=sys.stdin, out=sys.stdout) -> None:
                 last = mem.search(rest, task="shell")
                 _print_hits(last, out)
                 if last.items:
-                    print("  tell me how it went: 'good 1' (result 1 helped) or 'bad'", file=out)
+                    print("  tell me how it went: 'good 1' (result 1 helped) or 'bad [1]'", file=out)
             elif cmd in ("good", "bad"):
                 if last is None or not last.search_id:
                     print("  search first", file=out)
