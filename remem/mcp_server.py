@@ -33,21 +33,24 @@ replacing on key match alone retired correct facts (README, Results).
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
 from remem.api import ReMem
 
+_lock = threading.RLock()
 _mem: ReMem | None = None
 _unreported: dict[str, dict[str, Any]] = {}      # search_id -> {"task", "ids"} for recalls without feedback yet
 
 
 def get_memory() -> ReMem:
     global _mem
-    if _mem is None:
-        path = Path(os.environ.get("REMEM_PATH", "~/.remem/default")).expanduser()
-        _mem = ReMem(path, embedder=_make_embedder())
-    return _mem
+    with _lock:
+        if _mem is None:
+            path = Path(os.environ.get("REMEM_PATH", "~/.remem/default")).expanduser()
+            _mem = ReMem(path, embedder=_make_embedder())
+        return _mem
 
 
 def _make_embedder():
@@ -66,55 +69,60 @@ def _auto_enabled() -> bool:
 
 
 def _infer(search_id: str, success: bool, used: list[str], reason: str) -> dict[str, Any]:
-    _unreported.pop(search_id, None)
-    try:
-        get_memory().feedback(search_id, success, used_ids=used)
-    except KeyError:                                   # already reported or evicted
-        return {}
-    return {"search_id": search_id, "success": success, ("used" if success else "blamed"): used, "reason": reason}
+    with _lock:
+        _unreported.pop(search_id, None)
+        try:
+            get_memory().feedback(search_id, success, used_ids=used)
+        except KeyError:                                   # already reported or evicted
+            return {}
+        return {"search_id": search_id, "success": success, ("used" if success else "blamed"): used, "reason": reason}
 
 
 def memory_remember(text: str, entity: str | None = None, attribute: str | None = None, kind: str = "fact",
                     is_update: bool = False) -> dict[str, Any]:
     role = "state" if kind == "fact" else "event"
-    mem = get_memory()
-    inferred = []
-    if _auto_enabled() and role == "state" and entity and attribute and is_update:
-        key = ((entity.strip().lower(),), (attribute.strip().lower(),))
-        for sid, info in list(_unreported.items()):
-            wrong = [i for i in info["ids"] if (f := mem._facts.get(i)) is not None and f.semantic_role == "state"
-                     and (f.entities, f.attribute_keys) == key and f.text.strip() != text.strip()]
-            if wrong:
-                inferred.append(_infer(sid, False, wrong, "corrected by a newer fact"))
-    fid = mem.add(text, entity=entity, attribute=attribute, role=role, update="replace" if is_update else "check")
-    out: dict[str, Any] = {"id": fid, "stored": text}
-    inferred = [x for x in inferred if x]
-    if inferred:
-        out["implicit_feedback"] = inferred
-    return out
+    with _lock:
+        mem = get_memory()
+        inferred = []
+        if _auto_enabled() and role == "state" and entity and attribute and is_update:
+            key = ((entity.strip().lower(),), (attribute.strip().lower(),))
+            with mem._lock:
+                for sid, info in list(_unreported.items()):
+                    wrong = [i for i in info["ids"] if (f := mem._facts.get(i)) is not None and f.semantic_role == "state"
+                             and (f.entities, f.attribute_keys) == key and f.text.strip() != text.strip()]
+                    if wrong:
+                        inferred.append(_infer(sid, False, wrong, "corrected by a newer fact"))
+        fid = mem.add(text, entity=entity, attribute=attribute, role=role, update="replace" if is_update else "check")
+        out: dict[str, Any] = {"id": fid, "stored": text}
+        inferred = [x for x in inferred if x]
+        if inferred:
+            out["implicit_feedback"] = inferred
+        return out
 
 
 def memory_recall(query: str, task: str = "default", k: int = 5) -> dict[str, Any]:
-    inferred = []
-    if _auto_enabled():
-        for sid, info in list(_unreported.items()):
-            if info["task"] == task:
-                inferred.append(_infer(sid, True, list(info["ids"]), "no correction before the next recall for this task"))
-    res = get_memory().search(query, k=k, task=task).to_dict()
-    if res["search_id"]:
-        _unreported[res["search_id"]] = {"task": task, "ids": [h["id"] for h in res["items"]]}
-        while len(_unreported) > 1000:
-            _unreported.pop(next(iter(_unreported)))
-    inferred = [x for x in inferred if x]
-    if inferred:
-        res["implicit_feedback"] = inferred
-    return res
+    with _lock:
+        inferred = []
+        if _auto_enabled():
+            for sid, info in list(_unreported.items()):
+                if info["task"] == task:
+                    inferred.append(_infer(sid, True, list(info["ids"]), "no correction before the next recall for this task"))
+        res = get_memory().search(query, k=k, task=task).to_dict()
+        if res["search_id"]:
+            _unreported[res["search_id"]] = {"task": task, "ids": [h["id"] for h in res["items"]]}
+            while len(_unreported) > 1000:
+                _unreported.pop(next(iter(_unreported)))
+        inferred = [x for x in inferred if x]
+        if inferred:
+            res["implicit_feedback"] = inferred
+        return res
 
 
 def memory_feedback(search_id: str, success: bool, used_ids: list[str] | None = None, answer: str | None = None) -> dict[str, Any]:
-    _unreported.pop(search_id, None)
-    credits = get_memory().feedback(search_id, success, used_ids=used_ids, answer=answer)
-    return {"recorded": True, "credit": credits}
+    with _lock:
+        _unreported.pop(search_id, None)
+        credits = get_memory().feedback(search_id, success, used_ids=used_ids, answer=answer)
+        return {"recorded": True, "credit": credits}
 
 
 def memory_inspect(memory_id: str) -> dict[str, Any]:
