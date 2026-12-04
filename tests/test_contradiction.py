@@ -83,6 +83,46 @@ def test_outcome_blame_supersedes_even_without_schema(embedder):
     assert c is not None and c.kind == "outcome" and led.get("fact_1").state == MemState.INVALIDATED
 
 
+def test_outcome_blame_supersedes_checked_peers_without_rechecking(embedder):
+    led = MemoryLedger()
+    det = ContradictionDetector(ContradictionConfig(enabled=True, exclusive_attributes=()), led, _sim(embedder))
+    r1 = led.register(fact_id="f1", text="Billing uses API v1.", time=1 * DAY,
+                      entities=("billing",), attribute_keys=("api_version",), update_policy="check")
+    det.on_ingest(r1)
+    r2 = led.register(fact_id="f2", text="Billing uses API v2.", time=2 * DAY,
+                      entities=("billing",), attribute_keys=("api_version",), update_policy="check")
+    assert det.on_ingest(r2) == []
+    c = det.on_failure_blame(r1)
+    assert c is not None and c.kind == "outcome" and r1.state == MemState.INVALIDATED and r1.superseded_by == "f2"
+
+    # Even with a checker that returned False at ingest, outcome blame succeeds without re-invoking it.
+    calls = []
+    det.confirm = lambda old, new: calls.append((old.fact_id, new.fact_id)) or False
+    r3 = led.register(fact_id="f3", text="Billing uses API v3.", time=3 * DAY,
+                      entities=("billing",), attribute_keys=("api_version",), update_policy="check")
+    assert det.on_ingest(r3) == []
+    assert len(calls) == 1
+    c2 = det.on_failure_blame(r2)
+    assert c2 is not None and c2.kind == "outcome" and r2.superseded_by == "f3"
+    assert len(calls) == 1
+
+
+def test_outcome_blame_skips_keep_and_verbatim_restatements(embedder):
+    led = MemoryLedger()
+    det = ContradictionDetector(ContradictionConfig(enabled=True, exclusive_attributes=()), led, _sim(embedder))
+    r1 = led.register(fact_id="f1", text="Cache uses Redis.", time=1 * DAY,
+                      entities=("cache",), attribute_keys=("backend",), update_policy="check")
+    det.on_ingest(r1)
+    r_same = led.register(fact_id="f2", text="Cache uses Redis.", time=2 * DAY,
+                          entities=("cache",), attribute_keys=("backend",), update_policy="check")
+    det.on_ingest(r_same)
+    r_keep = led.register(fact_id="f3", text="Cache also uses Memcached.", time=3 * DAY,
+                          entities=("cache",), attribute_keys=("backend",), update_policy="keep")
+    det.on_ingest(r_keep)
+    assert det.on_failure_blame(r1) is None
+    assert r1.state == MemState.ACTIVE
+
+
 def test_confidence_decays_only_for_volatile_attributes(embedder):
     led, det = _det(embedder, conf_half_life_days=100.0)
     _add(led, det, "fact_1", "The payments service is hosted in region us-east-1.", 0.0)
