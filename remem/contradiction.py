@@ -233,7 +233,7 @@ class ContradictionDetector:
                     continue
                 if other.update_policy == "keep":
                     continue
-                if other.update_policy == "check" and not (self.confirm is not None and self.confirm(rec, other)):
+                if other.original_text == rec.original_text:
                     continue
                 if best is None or other.time > best.time:
                     best = other
