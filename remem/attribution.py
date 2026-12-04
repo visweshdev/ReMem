@@ -12,7 +12,7 @@ Methods (`AttributionConfig.method`):
                   used        the memory text contains a value the agent committed to in its
                               answer / tool call ("decision dependency")
                 credit = w_cited*cited + w_used*used, only on success.
-                blame  = used (on failure): the action depended on this memory and failed.
+                blame  = 1.0 if (cited or used) else 0.0 (on failure): the action depended on this memory and failed.
   signals_loo   `signals` plus a counterfactual replay: re-run the agent without memory m;
                 if success flips to failure, m was necessary and gets credit 1.0. Memories
                 that are not necessary keep only 40% of their signal credit (< the 0.5 contribution
@@ -88,7 +88,7 @@ class Attributor:
                 credit = cfg.w_cited * is_cited + cfg.w_used * used
                 out[fid] = Attribution(credit=min(1.0, credit), blame=0.0, cited=is_cited, used=used)
             else:
-                out[fid] = Attribution(credit=0.0, blame=1.0 if used else 0.0, cited=is_cited, used=used)
+                out[fid] = Attribution(credit=0.0, blame=1.0 if (used or is_cited) else 0.0, cited=is_cited, used=used)
 
         if cfg.method == "signals_loo" and success and replay is not None:
             if cfg.loo_policy == "ambiguous":
