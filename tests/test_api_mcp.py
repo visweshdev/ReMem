@@ -150,17 +150,35 @@ def test_mcp_implicit_feedback(tmp_path, monkeypatch):
     out = srv.memory_remember("Billing now exposes API version v2.", "billing", "api_version", is_update=True)
     fb = out["implicit_feedback"][0]
     assert fb["search_id"] == first["search_id"] and fb["blamed"] == [old] and not fb["success"]
+    assert srv.memory_inspect(old)["blamed"] == 1.0
     # an unreported recall followed by another recall for the same task counts as a success
     second = srv.memory_recall("Which API version does billing expose?", "api")
     third = srv.memory_recall("billing API version?", "api")
     assert third["implicit_feedback"] == [{"search_id": second["search_id"], "success": True,
                                            "used": [h["id"] for h in second["items"]],
                                            "reason": "no correction before the next recall for this task"}]
+    assert srv.memory_inspect(out["id"])["credited"] >= 0.5 and srv.memory_inspect(out["id"])["wasted"] == 0
     # explicit feedback is never double-counted; the switch turns inference off
     srv.memory_feedback(third["search_id"], True)
     assert "implicit_feedback" not in srv.memory_recall("billing API version?", "api")
     monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "0")
     assert "implicit_feedback" not in srv.memory_recall("billing API version?", "api")
+
+
+def test_mcp_auto_feedback_does_not_demote_active_memories(tmp_path, monkeypatch):
+    import remem.mcp_server as srv
+    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
+    monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "1")
+    monkeypatch.setattr(srv, "_mem", None)
+    monkeypatch.setattr(srv, "_unreported", {})
+    fid = srv.memory_remember("The billing service exposes API version v2.", "billing", "api_version")["id"]
+    last = None
+    for _ in range(20):
+        last = srv.memory_recall("Which API version does billing expose?", "api")
+    info = srv.memory_inspect(fid)
+    assert info["state"] == "ACTIVE"
+    assert info["wasted"] == 0 and info["credited"] > 0.0
+    assert [item["id"] for item in last["items"]] == [fid]
 
 
 def test_list_like_state_fact_warns(embedder):
