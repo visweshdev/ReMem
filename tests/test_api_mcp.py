@@ -153,7 +153,8 @@ def test_mcp_implicit_feedback(tmp_path, monkeypatch):
     # an unreported recall followed by another recall for the same task counts as a success
     second = srv.memory_recall("Which API version does billing expose?", "api")
     third = srv.memory_recall("billing API version?", "api")
-    assert third["implicit_feedback"] == [{"search_id": second["search_id"], "success": True, "used": [],
+    assert third["implicit_feedback"] == [{"search_id": second["search_id"], "success": True,
+                                           "used": [h["id"] for h in second["items"]],
                                            "reason": "no correction before the next recall for this task"}]
     # explicit feedback is never double-counted; the switch turns inference off
     srv.memory_feedback(third["search_id"], True)

@@ -20,7 +20,7 @@ by default the server also infers outcomes for unreported recalls (implicit feed
   * correction: `remember` with is_update=true stores a fact whose entity+attribute matches a served "state" memory
     -> that recall is recorded as a failure, blaming the served memory (the user corrected it);
   * no complaint: a later `recall` with the same `task` arrives and the earlier one was never reported or corrected
-    -> the earlier recall is recorded as a success, with no memory explicitly cited (weak, presence-only credit).
+    -> the earlier recall is recorded as a success, crediting the returned memories weakly (presence-only credit).
 Inferred outcomes are noisier than explicit ones; set REMEM_AUTO_FEEDBACK=0 to disable them.
 
 Learning from feedback is EXPERIMENTAL. The LoCoMo ablation evaluates explicit outcomes on generated conversations.
@@ -99,7 +99,7 @@ def memory_recall(query: str, task: str = "default", k: int = 5) -> dict[str, An
     if _auto_enabled():
         for sid, info in list(_unreported.items()):
             if info["task"] == task:
-                inferred.append(_infer(sid, True, [], "no correction before the next recall for this task"))
+                inferred.append(_infer(sid, True, list(info["ids"]), "no correction before the next recall for this task"))
     res = get_memory().search(query, k=k, task=task).to_dict()
     if res["search_id"]:
         _unreported[res["search_id"]] = {"task": task, "ids": [h["id"] for h in res["items"]]}
