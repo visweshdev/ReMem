@@ -44,3 +44,12 @@ def test_shell_feedback_changes_the_ranking(tmp_path):
 def test_demo_runs(capsys):
     assert cli.main(["demo"]) == 0
     assert "INVALIDATED" in capsys.readouterr().out
+
+
+def test_shell_bad_with_index_blames_memory(tmp_path):
+    from remem.api import ReMem
+    mem = ReMem(tmp_path / "s")
+    fid = mem.add("The deploy pipeline targets cluster east-1.", entity="deploy", attribute="cluster")
+    out = io.StringIO()
+    cli.cmd_shell(mem, io.StringIO("search Which cluster does the deploy pipeline target?\nbad 1\nquit\n"), out)
+    assert mem.inspect(fid)["blamed"] == 1.0
