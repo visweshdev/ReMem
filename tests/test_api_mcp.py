@@ -173,3 +173,17 @@ def test_list_like_state_fact_warns(embedder):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         m.add("The cache layer switched to Valkey.", entity="cache", attribute="backend", update="replace")
+
+
+def test_failure_feedback_with_used_ids_blames_and_invalidates_stale_fact(embedder):
+    m = ReMem(None, embedder=embedder)
+    old = m.add("The billing service exposes API version v1.", entity="billing", attribute="api_version", when=1 * DAY)
+    new = m.add("The billing service exposes API version v2.", entity="billing", attribute="api_version", when=2 * DAY)
+    assert m.inspect(old)["state"] == "ACTIVE" and m.inspect(new)["state"] == "ACTIVE"
+    res = m.search("Which API version does billing expose?", task="api", now=3 * DAY)
+    assert old in {h.id for h in res.items}
+    m.feedback(res.search_id, False, used_ids=[old])
+    info = m.inspect(old)
+    assert info["blamed"] == 1.0
+    assert info["state"] == "INVALIDATED" and info["superseded_by"] == new
+    assert m.inspect(new)["state"] == "ACTIVE" and m.inspect(new)["blamed"] == 0.0
