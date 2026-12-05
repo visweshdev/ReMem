@@ -206,3 +206,14 @@ def test_failure_feedback_with_used_ids_blames_and_invalidates_stale_fact(embedd
     assert info["blamed"] == 1.0
     assert info["state"] == "INVALIDATED" and info["superseded_by"] == new
     assert m.inspect(new)["state"] == "ACTIVE" and m.inspect(new)["blamed"] == 0.0
+
+
+def test_search_honors_zero_and_large_k(embedder):
+    m = ReMem(None, embedder=embedder)
+    with pytest.raises(ValueError, match="k must be >= 0"):
+        m.search("billing", k=-1)
+    for i in range(35):
+        m.add(f"The billing service exposes region endpoint r{i}.", role="note")
+    assert m.search("billing service region endpoint", k=0).items == []
+    res = m.search("billing service region endpoint", k=35)
+    assert len(res.items) == 35
