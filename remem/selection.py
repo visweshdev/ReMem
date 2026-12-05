@@ -33,6 +33,8 @@ def cost_aware(ranked: list[ScoredCandidate], cfg: SelectionConfig) -> list[Scor
     Expected-utility additivity is an approximation (a task needing two memories only succeeds
     with both); documented in the README.
     """
+    if cfg.top_k <= 0:
+        return []
     vals = {sc.cand.fact_id: sc.prob - cfg.cost_lambda * sc.tokens / 100.0 for sc in ranked}
     pool = [sc for sc in ranked if sc.prob >= cfg.p_floor and vals[sc.cand.fact_id] > 0]
     if len(pool) < cfg.min_items:
@@ -43,12 +45,12 @@ def cost_aware(ranked: list[ScoredCandidate], cfg: SelectionConfig) -> list[Scor
                 have.add(sc.cand.fact_id)
             if len(pool) >= cfg.min_items:
                 break
-    pool = pool[: max(cfg.top_k * 4, cfg.top_k)]
-    if cfg.budget_tokens is None:
-        chosen = pool[: cfg.top_k]
-    else:
-        chosen = _knapsack(pool, vals, cfg.top_k, cfg.budget_tokens)
     order = {sc.cand.fact_id: i for i, sc in enumerate(ranked)}
+    if cfg.budget_tokens is None:
+        chosen = sorted(pool, key=lambda s: (-vals[s.cand.fact_id], order[s.cand.fact_id]))[: cfg.top_k]
+    else:
+        pool = pool[: max(cfg.top_k * 4, cfg.top_k)]
+        chosen = _knapsack(pool, vals, cfg.top_k, cfg.budget_tokens)
     return sorted(chosen, key=lambda s: order[s.cand.fact_id])
 
 
