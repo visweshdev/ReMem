@@ -227,3 +227,26 @@ def test_vector_backend_empty_and_zero_k(embedder):
     assert backend.candidates("anything", k=5) == ([], 0.0)
     backend.ingest([StoredFact("f1", "Payments runs in eu-west-1.", 1.0)])
     assert backend.candidates("payments", k=0) == ([], 0.0)
+
+
+@pytest.mark.skipif(importlib.util.find_spec("chromadb") is None, reason="chromadb not installed")
+def test_persistent_chroma_backend_reopens_without_reingest_and_upserts(tmp_path, embedder):
+    from remem.backends import ChromaBackend, StoredFact
+    chroma_dir = str(tmp_path / "chroma")
+    facts = [
+        StoredFact("f1", "The payments service is hosted in region eu-west-1.", 10.0, ("payments",), ("region",)),
+        StoredFact("f2", "The billing service is hosted in region us-east-1.", 20.0, ("billing",), ("region",)),
+    ]
+    first = ChromaBackend(embedder, path=chroma_dir, collection="persist_test")
+    first.ingest(facts)
+
+    reopened = ChromaBackend(embedder, path=chroma_dir, collection="persist_test")
+    cands, _ = reopened.candidates("Which region does payments deploy to?", k=2)
+    assert [c.fact_id for c in cands] == ["f1", "f2"]
+    assert cands[0].entities == ("payments",) and cands[0].attribute_keys == ("region",) and cands[0].time == 10.0
+
+    # Explicit re-ingest (even if local cache were cleared) uses upsert and remains idempotent.
+    reopened.facts.clear()
+    reopened.ingest(facts)
+    cands2, _ = reopened.candidates("Which region does payments deploy to?", k=2)
+    assert [c.fact_id for c in cands2] == ["f1", "f2"]
