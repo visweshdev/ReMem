@@ -47,7 +47,7 @@ class FaissBackend:
 
     def candidates(self, query: str, *, k: int) -> tuple[list[Candidate], float]:
         t0 = time.perf_counter()
-        if not self.facts:
+        if not self.facts or k <= 0:
             return [], 0.0
         q = np.asarray([self.embedder.embed_one(query)], dtype=np.float32)
         sims, idx = self.index.search(q, min(k, len(self.facts)))
@@ -83,7 +83,7 @@ class ChromaBackend:
 
     def candidates(self, query: str, *, k: int) -> tuple[list[Candidate], float]:
         t0 = time.perf_counter()
-        if not self.facts:
+        if not self.facts or k <= 0:
             return [], 0.0
         q = self.embedder.embed_one(query)
         res = self.col.query(query_embeddings=[q], n_results=min(k, len(self.facts)))

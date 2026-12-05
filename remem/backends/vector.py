@@ -21,6 +21,8 @@ class VectorBackend:
         self._mat: np.ndarray | None = None
 
     def ingest(self, facts: list[StoredFact]) -> None:
+        if not facts:
+            return
         for f in facts:
             self.store.add(f)
             self.facts.append(f)
@@ -28,6 +30,8 @@ class VectorBackend:
 
     def candidates(self, query: str, *, k: int) -> tuple[list[Candidate], float]:
         t0 = time.perf_counter()
+        if not self.facts or k <= 0:
+            return [], 0.0
         if self._mat is None:
             self._mat = np.asarray([self.store.vecs[f.fact_id] for f in self.facts], dtype=np.float32)
         q = np.asarray(self.embedder.embed_one(query), dtype=np.float32)
