@@ -219,16 +219,20 @@ class ReMem:
         usefulness is learned per kind of task; `as_of` (unix time) asks about the past. `now` (unix time,
         default: the clock) is the moment recency is measured from, e.g. when replaying old conversations; memories
         recorded after `now` are not yet valid and are not returned."""
+        if k is not None and k < 0:
+            raise ValueError(f"k must be >= 0, not {k!r}")
         with self._lock:
             if not self._facts:
                 return SearchResult(search_id="", query=query)
             cfg = self.config
-            if k is not None or budget_tokens is not None:
-                sel = cfg.selection
-                sel = replace(sel, top_k=k or sel.top_k, budget_tokens=budget_tokens if budget_tokens is not None else sel.budget_tokens)
-                self.system.cfg = replace(cfg, selection=sel)
+            sel = cfg.selection
+            top_k = sel.top_k if k is None else k
+            pool_size = max(cfg.pool_size, top_k)
+            if k is not None or budget_tokens is not None or pool_size != cfg.pool_size:
+                sel = replace(sel, top_k=top_k, budget_tokens=budget_tokens if budget_tokens is not None else sel.budget_tokens)
+                self.system.cfg = replace(cfg, pool_size=pool_size, selection=sel)
             try:
-                pool, ms = self.backend.candidates(query, k=cfg.pool_size)
+                pool, ms = self.backend.candidates(query, k=pool_size)
                 self._task_counter += 1
                 ctx = self.system.retrieve(self._task_counter, query, pool, task_class=task, now=time.time() if now is None else float(now),
                                            as_of=as_of, pool_time_ms=ms)
