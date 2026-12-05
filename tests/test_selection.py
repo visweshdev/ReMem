@@ -48,3 +48,14 @@ def test_cost_aware_drops_low_probability_candidates_but_keeps_min_items():
 def test_cost_aware_never_exceeds_budget():
     out = select(_items(), SelectionConfig(mode="cost_aware", top_k=5, budget_tokens=30, p_floor=0.0))
     assert sum(s.tokens for s in out) <= 30
+
+
+def test_cost_aware_sorts_by_value_without_budget():
+    ranked = [
+        mk_scored("verbose", 0.80, tokens=100),   # value = 0.80 - 0.50 = 0.30
+        mk_scored("concise", 0.70, tokens=10),    # value = 0.70 - 0.05 = 0.65
+        mk_scored("medium", 0.65, tokens=20),     # value = 0.65 - 0.10 = 0.55
+    ]
+    out = cost_aware(ranked, SelectionConfig(mode="cost_aware", top_k=2, budget_tokens=None, cost_lambda=0.5))
+    assert [s.cand.fact_id for s in out] == ["concise", "medium"]
+    assert cost_aware(ranked, SelectionConfig(mode="cost_aware", top_k=0, budget_tokens=None, cost_lambda=0.5)) == []
