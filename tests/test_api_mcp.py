@@ -217,3 +217,13 @@ def test_search_honors_zero_and_large_k(embedder):
     assert m.search("billing service region endpoint", k=0).items == []
     res = m.search("billing service region endpoint", k=35)
     assert len(res.items) == 35
+
+
+def test_vector_backend_empty_and_zero_k(embedder):
+    from remem.backends import StoredFact, VectorBackend
+    backend = VectorBackend(embedder)
+    assert backend.candidates("anything", k=5) == ([], 0.0)
+    backend.ingest([])
+    assert backend.candidates("anything", k=5) == ([], 0.0)
+    backend.ingest([StoredFact("f1", "Payments runs in eu-west-1.", 1.0)])
+    assert backend.candidates("payments", k=0) == ([], 0.0)
