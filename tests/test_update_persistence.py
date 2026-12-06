@@ -77,3 +77,30 @@ def test_replay_restores_a_confirmed_replacement_of_a_backfilled_fact(tmp_path, 
     restored = ReMem(tmp_path, embedder=embedder)
     assert restored.inspect(backfilled)["superseded_by"] == newest
     assert restored.inspect(backfilled)["valid_to"] == 2
+
+
+def test_schema_learning_state_persists_across_restarts(tmp_path, embedder):
+    memory = ReMem(tmp_path, embedder=embedder)
+    a1 = memory.add("Alice lives in Paris.", entity="alice", attribute="city", when=1)
+    memory.add("Alice lives in Berlin.", entity="alice", attribute="city", when=2)
+    b1 = memory.add("Bob lives in Rome.", entity="bob", attribute="city", when=3)
+    memory.add("Bob lives in Oslo.", entity="bob", attribute="city", when=4)
+    t1 = memory.add("Payments owns queue alpha.", entity="payments", attribute="queue", when=5)
+    t2 = memory.add("Payments owns queue beta.", entity="payments", attribute="queue", when=6)
+
+    for query, stale in (("Where does Alice live?", a1), ("Where does Bob live?", b1)):
+        res = memory.search(query, now=10)
+        memory.feedback(res.search_id, False, used_ids=[stale])
+    memory.system.detector.pending["queue"] = [(t1, t2)]
+    memory.save()
+
+    det = memory.system.detector
+    assert "city" in det.learned_exclusive
+    assert det.schema_evidence["city"] == [2.0, 0.0]
+
+    restored = ReMem(tmp_path, embedder=embedder)
+    rdet = restored.system.detector
+    assert rdet.learned_exclusive == det.learned_exclusive
+    assert rdet.schema_evidence == det.schema_evidence
+    assert rdet.pending == {"queue": [(t1, t2)]}
+    assert rdet.schema_log == det.schema_log
