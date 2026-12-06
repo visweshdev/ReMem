@@ -48,6 +48,17 @@ def test_parse_facts_never_raises_on_garbage():
     assert parse_facts("no json here") == [] and parse_facts('{"facts": "nope"}') == [] and parse_facts("{bad json}") == []
 
 
+def test_parse_facts_normalizes_blank_and_punctuation_keys():
+    reply = json.dumps({"facts": [
+        {"text": "Billing uses v2.", "entity": "   ", "attribute": "!!!", "role": "state"},
+        {"text": "Payments uses eu-west-1.", "entity": " Payments ", "attribute": "---", "role": "state"},
+    ]})
+    facts = parse_facts(reply)
+    assert len(facts) == 2
+    assert facts[0].entity is None and facts[0].attribute is None
+    assert facts[1].entity == "payments" and facts[1].attribute is None
+
+
 def test_sentence_splitter_fallback(embedder):
     facts = SentenceSplitter().extract("User: Hi! The payments service runs in eu-west-1. What about billing?\nAssistant: Billing runs in us-east-1 now.")
     assert [f.text for f in facts] == ["The payments service runs in eu-west-1.", "Billing runs in us-east-1 now."]

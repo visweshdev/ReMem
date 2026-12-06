@@ -84,8 +84,10 @@ def memory_remember(text: str, entity: str | None = None, attribute: str | None 
     with _lock:
         mem = get_memory()
         inferred = []
-        if _auto_enabled() and role == "state" and entity and attribute and is_update:
-            key = ((entity.strip().lower(),), (attribute.strip().lower(),))
+        norm_entity = entity.strip().lower() if entity is not None else ""
+        norm_attribute = attribute.strip().lower() if attribute is not None else ""
+        if _auto_enabled() and role == "state" and norm_entity and norm_attribute and is_update:
+            key = ((norm_entity,), (norm_attribute,))
             with mem._lock:
                 for sid, info in list(_unreported.items()):
                     wrong = [i for i in info["ids"] if (f := mem._facts.get(i)) is not None and f.semantic_role == "state"

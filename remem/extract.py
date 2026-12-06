@@ -148,10 +148,12 @@ def parse_facts(reply: str) -> list[ExtractedFact]:
         role = str(item.get("role") or "note").lower()
         ent = item.get("entity")
         att = item.get("attribute")
+        norm_ent = str(ent).strip().lower() if ent is not None else ""
+        norm_att = re.sub(r"\W+", "_", str(att).strip().lower()).strip("_") if att is not None else ""
         out.append(ExtractedFact(
             text=str(item["text"]).strip(),
-            entity=str(ent).strip().lower() if ent else None,
-            attribute=re.sub(r"\W+", "_", str(att).strip().lower()).strip("_") if att else None,
+            entity=norm_ent or None,
+            attribute=norm_att or None,
             role=role if role in VALID_ROLES else "note",
         ))
     return out
