@@ -164,11 +164,13 @@ class ReMem:
             fid = fact_id or f"fact_{uuid.uuid4().hex[:12]}"
             if fid in self._facts:
                 raise ValueError(f"fact id {fid!r} already exists")
+            norm_entity = entity.strip().lower() if entity is not None else ""
+            norm_attribute = attribute.strip().lower() if attribute is not None else ""
             fact = StoredFact(fid, text, float(when if when is not None else time.time()),
-                              (entity.strip().lower(),) if entity else (),
-                              (attribute.strip().lower(),) if attribute else (), semantic_role=role,
+                              (norm_entity,) if norm_entity else (),
+                              (norm_attribute,) if norm_attribute else (), semantic_role=role,
                               update_policy=update if role == "state" else "keep", source=source)
-            if role == "state" and entity and attribute and update == "replace":
+            if role == "state" and norm_entity and norm_attribute and update == "replace":
                 _warn_if_list_like(text, fact, self._facts.values())
             fact = self._ingest(fact)
             if self.path is not None:

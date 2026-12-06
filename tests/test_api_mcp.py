@@ -250,3 +250,33 @@ def test_persistent_chroma_backend_reopens_without_reingest_and_upserts(tmp_path
     reopened.ingest(facts)
     cands2, _ = reopened.candidates("Which region does payments deploy to?", k=2)
     assert [c.fact_id for c in cands2] == ["f1", "f2"]
+
+
+def test_add_normalizes_whitespace_only_entity_and_attribute(embedder):
+    m = ReMem(None, embedder=embedder)
+    f1 = m.add("The billing service exposes API version v1.", entity="   ", attribute="  ", when=1)
+    f2 = m.add("The billing service exposes API version v2.", entity="   ", attribute="  ", when=2, update="replace")
+    assert m._facts[f1].entities == () and m._facts[f1].attribute_keys == ()
+    assert m._facts[f2].entities == () and m._facts[f2].attribute_keys == ()
+    assert m.inspect(f1)["state"] == "ACTIVE"
+
+
+def test_mcp_concurrent_calls(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    import remem.mcp_server as srv
+    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
+    monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "1")
+    monkeypatch.setattr(srv, "_mem", None)
+    monkeypatch.setattr(srv, "_unreported", {})
+
+    def worker(i: int) -> None:
+        srv.memory_remember(f"Service s{i} runs on version v1.", f"svc{i}", "version")
+        task = f"explicit-{i}" if i % 2 == 0 else "shared"
+        rec = srv.memory_recall(f"Service s{i} version?", task=task)
+        if i % 2 == 0 and rec["search_id"]:
+            srv.memory_feedback(rec["search_id"], True, [h["id"] for h in rec["items"][:1]])
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(worker, range(18)))
+    assert srv.memory_stats()["memories"] == 18
