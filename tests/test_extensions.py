@@ -93,11 +93,16 @@ def test_langchain_retriever_round_trip(embedder):
 
 def test_dashboard_html_is_self_contained_and_escapes(embedder, tmp_path):
     from remem.viz.dashboard import build_html, main
-    m = ReMem(tmp_path, embedder=embedder)
-    m.add("Payload </script><b>not markup</b> stays text.")
+    store = tmp_path / "R&D"
+    m = ReMem(store, embedder=embedder)
+    m.add("Payload </script><b>not markup</b> stays text.", fact_id='Custom"Id&1')
     m.add("The billing service exposes API version v2.")
     page = build_html(m.system.ledger, "test")
     assert "</script><b>" not in page and r"<\/script>" in page        # cannot break out of the script tag
+    assert 'data-id="${esc(r.id)}"' in page and 'data-id="${r.id}"' not in page
+    assert "r.id.toLowerCase().includes(q)" in page
     assert "http" not in page.split("<script>")[0].lower().replace("http-equiv", "")   # no external assets
     out = tmp_path / "d.html"
-    assert main([str(tmp_path), "-o", str(out)]) == 0 and out.stat().st_size > 1000
+    assert main([str(store), "-o", str(out)]) == 0 and out.stat().st_size > 1000
+    rendered = out.read_text(encoding="utf-8")
+    assert "R&D" in rendered and "R&amp;D" not in rendered
