@@ -57,7 +57,7 @@ function render(){
   let rows = D.records.filter(r => (!st || r.state === st) && (!q || r.text.toLowerCase().includes(q) || r.id.includes(q)));
   rows.sort((a,b) => (b[key] ?? 0) - (a[key] ?? 0));
   $("tb").innerHTML = rows.slice(0, 2000).map(r => {
-    const main = `<tr class="row" data-id="${r.id}"><td>${esc(r.id)}</td><td class="st" style="color:var(--${r.state})">${r.state}</td>
+    const main = `<tr class="row" data-id="${esc(r.id)}"><td>${esc(r.id)}</td><td class="st" style="color:var(--${esc(r.state)})">${esc(r.state)}</td>
       <td>${esc(r.text)}</td><td class="num">${r.shown}</td><td class="num">${r.credited.toFixed(1)}</td>
       <td class="num">${r.wasted}</td><td class="num">${r.utility == null ? "–" : r.utility.toFixed(2)}</td></tr>`;
     if (open !== r.id) return main;
