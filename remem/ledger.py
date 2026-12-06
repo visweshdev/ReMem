@@ -150,8 +150,7 @@ class MemoryLedger:
         p.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> MemoryLedger:
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    def from_dict(cls, raw: dict) -> MemoryLedger:
         led = cls()
         led.step = int(raw["step"])
         for d in raw["records"]:
@@ -174,3 +173,7 @@ class MemoryLedger:
             led.records[rec.fact_id] = rec
             led._df.update(set(content_tokens(rec.original_text)))
         return led
+
+    @classmethod
+    def load(cls, path: str | Path) -> MemoryLedger:
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))

@@ -317,8 +317,11 @@ class ReMem:
         if self.path is None:
             return
         with self._lock:
-            self.system.ledger.save(self.path / "ledger.json.tmp")
-            (self.path / "ledger.json.tmp").replace(self.path / "ledger.json")
+            payload = self.system.ledger.to_dict()
+            payload["schema"] = self.system.detector.schema_state()
+            tmp = self.path / "ledger.json.tmp"
+            tmp.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+            tmp.replace(self.path / "ledger.json")
             (self.path / "config.json").write_text(json.dumps(to_dict(self.config), indent=1), encoding="utf-8")
 
     def _maybe_save(self) -> None:
@@ -328,7 +331,9 @@ class ReMem:
     def _load(self) -> None:
         facts_path = self.path / "facts.jsonl"
         ledger_path = self.path / "ledger.json"
-        saved = MemoryLedger.load(ledger_path) if ledger_path.exists() else None
+        saved_raw = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else None
+        saved = MemoryLedger.from_dict(saved_raw) if saved_raw is not None else None
+        saved_schema = saved_raw.get("schema") if isinstance(saved_raw, dict) else None
         tail = []
         if facts_path.exists():
             for line in facts_path.read_text(encoding="utf-8").splitlines():
@@ -348,6 +353,7 @@ class ReMem:
                     live.records[fid] = rec
             self.system.detector.volatile_attrs = {attr.lower() for rec in live.records.values() if rec.superseded_by
                                                    for attr in rec.attribute_keys}
+            self.system.detector.load_schema_state(saved_schema)
             live.step = max(live.step, saved.step)
             self._task_counter = live.step
         # Facts may have been appended after the last snapshot (e.g. with autosave disabled).
