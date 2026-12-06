@@ -9,6 +9,22 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   comparison of two extraction and answer models. [Evaluation report](docs/SUPERSESSION_EVALUATION.md)
 - Opened a public request for independent installation and benchmark reproductions. [Reproduction guide](docs/REPRODUCING.md)
 
+### Fixed
+- MCP auto-feedback now credits previously recalled memories on implicit no-complaint recalls instead of recording zero
+  credit and wasting/archiving active memories.
+- Failure attribution under `signals` now blames memories passed in `cited_ids` (`used_ids`) as well as lexically used
+  memories, enabling blame tracking across `ReMem.feedback()`, MCP feedback, and `remem shell`'s `bad [n ...]`.
+- Outcome-based invalidation (`on_failure_blame()`) now supersedes outdated facts when a newer `update="check"` peer
+  exists on the same key without requiring or repeating an ingest-time checker call.
+- `ReMem.search()` honors `k=0`, rejects negative `k`, and expands the backend candidate pool when `k > pool_size`.
+- `cost_aware` selection sorts candidates by token-adjusted value (`cost_lambda`) even when `budget_tokens=None`.
+- `VectorBackend.candidates()` handles empty indices and `k <= 0` without raising `ValueError`; persistent
+  `ChromaBackend` hydrates stored facts on reopen and uses `upsert()` on ingest.
+- Escaped `data-id` attributes in the HTML dashboard to prevent attribute injection, fixed case-insensitive ID search,
+  and removed double-escaping of file paths rendered via `textContent`.
+- Persisted contradiction schema-learning state across `ReMem` restarts, added locking around shared MCP server state,
+  and normalized whitespace-only keys and punctuation-only attributes.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added
