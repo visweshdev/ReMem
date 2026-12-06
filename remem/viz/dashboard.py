@@ -10,7 +10,6 @@ lifecycle and recent events. Filter by state or search text. Works offline in an
 from __future__ import annotations
 
 import argparse
-import html
 import json
 from pathlib import Path
 
@@ -54,7 +53,7 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 let open = null;
 function render(){
   const q = $("q").value.toLowerCase(), st = $("st").value, key = $("sort").value;
-  let rows = D.records.filter(r => (!st || r.state === st) && (!q || r.text.toLowerCase().includes(q) || r.id.includes(q)));
+  let rows = D.records.filter(r => (!st || r.state === st) && (!q || r.text.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)));
   rows.sort((a,b) => (b[key] ?? 0) - (a[key] ?? 0));
   $("tb").innerHTML = rows.slice(0, 2000).map(r => {
     const main = `<tr class="row" data-id="${esc(r.id)}"><td>${esc(r.id)}</td><td class="st" style="color:var(--${esc(r.state)})">${esc(r.state)}</td>
@@ -93,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("-o", "--out", type=Path, default=Path("remem_dashboard.html"))
     a = ap.parse_args(argv)
     path = a.ledger / "ledger.json" if a.ledger.is_dir() else a.ledger
-    a.out.write_text(build_html(MemoryLedger.load(path), html.escape(str(path))), encoding="utf-8")
+    a.out.write_text(build_html(MemoryLedger.load(path), str(path)), encoding="utf-8")
     print(f"wrote {a.out}")
     return 0
 
