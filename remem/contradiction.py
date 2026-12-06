@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from remem.config import ContradictionConfig
 from remem.ledger import MemoryLedger
@@ -179,9 +180,37 @@ class ContradictionDetector:
             self.schema_log.append((self.ledger.step, a, ev[0], ev[1]))
             for old_id, new_id in self.pending.pop(a, []):
                 old = self.ledger.get(old_id)
-                if old is not None and old.state != MemState.INVALIDATED:
+                new = self.ledger.get(new_id)
+                if old is not None and new is not None and old.state != MemState.INVALIDATED:
                     self._apply(Conflict(old_id, new_id, "learned",
-                                         self.text_sim(old.original_text, self.ledger.get(new_id).original_text)))
+                                         self.text_sim(old.original_text, new.original_text)))
+
+    def schema_state(self) -> dict[str, Any]:
+        return {
+            "learned_exclusive": sorted(self.learned_exclusive),
+            "schema_evidence": {k: [float(v[0]), float(v[1])] for k, v in sorted(self.schema_evidence.items())},
+            "pending": {k: [[a, b] for a, b in pairs] for k, pairs in sorted(self.pending.items()) if pairs},
+            "schema_log": [[int(step), attr, float(e), float(m)] for step, attr, e, m in self.schema_log],
+        }
+
+    def load_schema_state(self, data: dict[str, Any] | None) -> None:
+        if not isinstance(data, dict):
+            return
+        self.learned_exclusive = {str(a).lower() for a in data.get("learned_exclusive", ())}
+        self.schema_evidence = {
+            str(k).lower(): [float(v[0]), float(v[1])]
+            for k, v in data.get("schema_evidence", {}).items()
+            if isinstance(v, (list, tuple)) and len(v) == 2
+        }
+        self.pending = {}
+        for k, pairs in data.get("pending", {}).items():
+            valid = [(str(a), str(b)) for a, b in pairs if self.ledger.get(str(a)) and self.ledger.get(str(b))]
+            if valid:
+                self.pending[str(k).lower()] = valid
+        self.schema_log = [
+            (int(step), str(attr).lower(), float(e), float(m))
+            for step, attr, e, m in data.get("schema_log", ())
+        ]
 
     def on_credited(self, rec: MemoryRecord) -> None:
         """A successful task credited `rec` although a newer different-valued fact exists: it was still true,
