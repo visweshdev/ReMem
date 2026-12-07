@@ -169,8 +169,9 @@ mem = ReMem("~/.remem/app", embedder=emb, backend=FaissBackend(emb))
 ```
 
 The built-in hash embedder (`remem.offline.ConceptHashEmbedder`) exists for tests and offline demos; use a real model in practice.
-`remem.llm.OpenAIEmbedder` wraps any OpenAI-compatible embeddings endpoint. Any object with `ingest(facts)` and `candidates(query, k)`
-works as a backend.
+`remem.llm.OpenAIEmbedder` wraps any OpenAI-compatible embeddings endpoint. Persistent `ChromaBackend(emb, path=..., collection=...)`
+stores hydrate stored facts automatically on reopen and upsert idempotently on ingest. Any object with `ingest(facts)` and
+`candidates(query, k)` works as a backend.
 </details>
 
 <details>
@@ -341,8 +342,9 @@ persists across restarts in `ledger.json`. Confidence decays only for attributes
 
 ## 7. Cost-aware retrieval
 
-Candidates with predicted `p < p_floor` are not worth context; under a hard token budget an exact 0/1 knapsack maximises Σp subject
-to count and token limits. Tokens are a word+punctuation proxy, not a real tokenizer. Additivity of expected utility is an
+Candidates with predicted `p < p_floor` are not worth context; under a hard token budget an exact 0/1 knapsack maximises
+Σ(`p - cost_lambda * tokens / 100`) subject to count and token limits, and without a budget `cost_aware` selects the top-k
+candidates by that token-adjusted value. Tokens are a word+punctuation proxy by default (optional `tiktoken` support). Additivity of expected utility is an
 approximation (a task needing two memories only succeeds with both).
 
 ## 8. Additional mechanisms
