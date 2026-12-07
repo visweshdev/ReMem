@@ -81,7 +81,7 @@ remem add "Our server is in east-1." --entity server --attribute region
 remem add "Our server moved to west-2." --entity server --attribute region --replace
 remem search "Where is our server?"
 remem list                       # every memory and its state
-remem shell                      # interactive: search, then type 'good 1' or 'bad' and watch the ranking change
+remem shell                      # interactive: search, then type 'good 1' or 'bad [1]' and watch the ranking change
 remem dashboard -o memory.html   # open in a browser
 ```
 
@@ -214,8 +214,8 @@ Claude Desktop, `claude_desktop_config.json`:
 ```
 
 If `remember` declares a replacement with `is_update=true` for a served state memory, the server blames the corrected memory on
-unreported recalls. A later `recall` for the same `task` marks earlier unreported recalls as weak successes without explicit citations.
-Inferred outcomes are noisier than explicit ones and have not been benchmarked separately.
+unreported recalls. A later `recall` for the same `task` marks earlier unreported recalls as weak successes, crediting the previously
+recalled memories weakly (presence-only credit). Inferred outcomes are noisier than explicit ones and have not been benchmarked separately.
 
 Environment: `REMEM_PATH` (store directory, default `~/.remem/default`), `REMEM_EMBEDDER` (`hash` default, or `sentence-transformers`),
 `REMEM_ST_MODEL`, `REMEM_AUTO_FEEDBACK` (`0` turns inference off).
