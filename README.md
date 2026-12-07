@@ -318,8 +318,8 @@ waste rate, blame rate, posterior std), **contradiction** (stale flag, contradic
 (bandit feedback), so retention reacts to evidence of uselessness *when shown*, never to low retrieval frequency.
 
 Credit uses observable signals only: whether the agent **cited** the memory (self-reported, noisy) and whether the memory
-**contains a value the agent committed to**. Credit is per memory (not split equally); failures assign *blame* to memories whose
-value was used. Optional **leave-one-out replay** upgrades memories whose removal flips success to failure. Stated limitations:
+**contains a value the agent committed to**. Credit is per memory (not split equally); failures assign *blame* to memories that
+were cited (`used_ids`) or whose value was used. Optional **leave-one-out replay** upgrades memories whose removal flips success to failure. Stated limitations:
 citations are self-reported; value use is lexical (a decoy mentioning the answer counts); LOO needs a replayable agent and
 under-credits redundant copies; none of it establishes causality.
 
@@ -335,8 +335,9 @@ archived. A frequency-prune **control** exists only to show what this design avo
 At ingest, two state-asserting facts conflict when they share an `(entity, attribute)` key and differ in *value-bearing* tokens.
 Single-valued attributes supersede on key match; otherwise explicit update wording ("migrated", "no longer") is required. The old
 fact gets `valid_to` and state `INVALIDATED`; it is excluded from default retrieval but returned for historical `as_of`
-queries. A failed action that used memory M while a newer same-key fact exists supersedes M (outcome-triggered). Confidence decays
-only for attributes observed to change, so old-but-true facts are not punished for age.
+queries. A failed action that relied on memory M (cited or value-used) while a newer differing same-key fact exists supersedes M
+(outcome-triggered, including default `update="check"` facts, while skipping `update="keep"`). Learned single-valued schema state
+persists across restarts in `ledger.json`. Confidence decays only for attributes observed to change, so old-but-true facts are not punished for age.
 
 ## 7. Cost-aware retrieval
 
