@@ -8,6 +8,9 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   0.2 result. Added a conflict-resolution transfer check, temporal and multi-session retrieval results, and a development
   comparison of two extraction and answer models. [Evaluation report](docs/SUPERSESSION_EVALUATION.md)
 - Opened a public request for independent installation and benchmark reproductions. [Reproduction guide](docs/REPRODUCING.md)
+- Trimmed `README.md` by moving technical architecture, integration guides, and full evaluation/failure analysis to
+  `docs/ARCHITECTURE.md`, `docs/INTEGRATIONS.md`, and `docs/EVALUATION.md`, and moved the research prototype disclaimer
+  into the `Evaluation & Limitations` section.
 
 ### Fixed
 - MCP auto-feedback now credits previously recalled memories on implicit no-complaint recalls instead of recording zero

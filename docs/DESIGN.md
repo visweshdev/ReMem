@@ -66,7 +66,7 @@ count alone. Demotions are class-conditional. Nothing is deleted. Credited use r
 
 ## 6. Evaluation
 
-The LongMemEval experiments cover knowledge-update QA and retrieval (README §9–§10). The
+The LongMemEval experiments cover knowledge-update QA and retrieval ([evaluation report](EVALUATION.md)). The
 [LoCoMo feedback ablation](FEEDBACK_ABLATION.md) uses generated conversations with separate warm-up and held-out questions.
 
 The [supersession report](SUPERSESSION_EVALUATION.md) compares source-checked replacement against the LongMemEval baselines
@@ -81,4 +81,4 @@ and measures how preserving ambiguous source turns affects implicit updates in M
    the old and new text share the same value-bearing tokens.
 3. Leave-one-out's discount for "not necessary" memories equalled the contribution threshold; it is now 0.4 (< 0.5).
 4. Retention had to be class-conditional so a memory useless for one task class is not hidden from another.
-5. On real LongMemEval data, supersession on LLM-extracted keys retired correct facts and lowered answer accuracy (README §10).
+5. On real LongMemEval data, supersession on LLM-extracted keys retired correct facts and lowered answer accuracy ([evaluation report](EVALUATION.md#results)).

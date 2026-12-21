@@ -5,7 +5,8 @@ Everything in this folder is a **synthetic simulator** used while building ReMem
 mechanism does what it was written to do. Its numbers depend on assumptions chosen by the author, so they are
 **not evidence about real-world use** and are not reported in the main README.
 
-The public benchmark results are summarized in the [main README](../README.md#10-results). The
+The public benchmark results are summarized in the [main README](../README.md#evaluation--limitations) and detailed in the
+[evaluation report](../docs/EVALUATION.md#results). The
 [reproduction guide](../docs/REPRODUCING.md) links the LongMemEval and LoCoMo protocols and the separate
 [support-routing example](../docs/WORKFLOW_ASSISTANT.md).
 

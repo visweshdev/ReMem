@@ -17,7 +17,7 @@ Treat "not found" as "not seen in this check".
 LongMemEval and LoCoMo are long-conversation memory benchmarks. Zep's paper uses a LongMemEval variant with roughly 115k-token
 conversations, and Mem0's paper uses LoCoMo. ReMem reports knowledge-update QA and retrieval on LongMemEval. Its LoCoMo experiment
 compares plain search and both feedback settings on 80 held-out questions, under a shared model and token budget. The results apply to
-that split and protocol. [LongMemEval results](../README.md#10-results) · [LoCoMo protocol and results](FEEDBACK_ABLATION.md)
+that split and protocol. [LongMemEval results](EVALUATION.md#results) · [LoCoMo protocol and results](FEEDBACK_ABLATION.md)
 
 ## RMM in more detail (method sections read 2026-10-25)
 

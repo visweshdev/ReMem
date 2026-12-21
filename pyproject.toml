@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "Viswesh Kesarla", email = "visweshkesarla@gmail.com" }]
-keywords = ["llm", "agents", "memory", "retrieval", "rag", "mcp"]
+keywords = ["llm", "ai-agents", "agent-memory", "long-term-memory", "memory", "retrieval", "rag", "mcp", "mcp-server", "langchain", "vector-search"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
