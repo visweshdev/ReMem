@@ -14,9 +14,8 @@
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#results-at-a-glance">Results</a> ·
   <a href="#use-it-with-claude-mcp">MCP</a> ·
-  <a href="#11-limitations-read-these">Limitations</a> ·
+  <a href="#evaluation--limitations">Evaluation &amp; Limitations</a> ·
   <a href="docs/DESIGN.md">Design</a>
 </p>
 
@@ -31,12 +30,6 @@ tokens. Nothing is ever deleted, and every decision can be inspected.
   <img src="docs/img/demo.gif" alt="Terminal demo: an outdated fact is retired and a useless look-alike note is demoted after feedback" width="100%">
 </p>
 <p align="center"><sub>Real output of <a href="examples/basic_api.py"><code>examples/basic_api.py</code></a>: the outdated fact is retired, and the note that never helps is demoted to <code>LOW_VALUE</code>.</sub></p>
-
-> [!IMPORTANT]
-> **Research prototype.** On LongMemEval's knowledge-update questions, ReMem 0.2 answered **45.8%** correctly vs
-> **63.9%** for plain search over raw chat. Rule-based fact replacement on LLM-extracted keys retired correct facts.
-> In a 72-question rerun, source-checked ReMem scored **69.4%**, raw cosine **62.5%**, and newest-per-key **45.8%**.
-> The paired difference against raw cosine remains uncertain. [Regression results](docs/SUPERSESSION_EVALUATION.md#longmemeval-results)
 
 ## Quickstart
 
@@ -117,7 +110,13 @@ stateDiagram-v2
 | **Context size** | fixed top-k | expected-utility knapsack under a token budget |
 | **Explainability** | a score | per-memory ledger: shown / credited / blamed counts, state history, reasons |
 
-## Results at a glance
+## Evaluation & Limitations
+
+> [!IMPORTANT]
+> **Research prototype.** On LongMemEval's knowledge-update questions, ReMem 0.2 answered **45.8%** correctly vs
+> **63.9%** for plain search over raw chat. Rule-based fact replacement on LLM-extracted keys retired correct facts.
+> In a 72-question rerun, source-checked ReMem scored **69.4%**, raw cosine **62.5%**, and newest-per-key **45.8%**.
+> The paired difference against raw cosine remains uncertain. [Regression results](docs/SUPERSESSION_EVALUATION.md#longmemeval-results)
 
 Real benchmark, real LLM, nothing simulated: LongMemEval's 72 knowledge-update questions, where the user states a value and
 later a new one (a 5K best of 27:12, later 25:50). A local model (qwen2.5:3b) extracts facts, answers, and a larger local model
