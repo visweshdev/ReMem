@@ -68,6 +68,25 @@ jobs:
           python -c 'from importlib.metadata import version; import remem; assert version("remem") == remem.__version__; m = remem.ReMem(); ident = m.add("Billing lives in Dublin"); assert m.search("Where is billing?").items[0].id == ident'
           remem demo
 
+  publish-pypi:
+    if: github.ref_type == 'tag'
+    needs: clean-install
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/remem
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution
+          path: dist
+      - name: Verify checksums before upload
+        run: (cd dist && sha256sum --check SHA256SUMS && rm SHA256SUMS)
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+
   publish:
     if: github.ref_type == 'tag'
     needs: clean-install

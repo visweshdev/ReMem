@@ -128,7 +128,7 @@ def from_dict(cls: type, data: dict[str, Any]):
     kwargs: dict[str, Any] = {}
     for key, value in data.items():
         hint = hints[key]
-        if dataclasses.is_dataclass(hint) and isinstance(value, dict):
+        if isinstance(hint, type) and dataclasses.is_dataclass(hint) and isinstance(value, dict):
             kwargs[key] = from_dict(hint, value)
         elif isinstance(value, list):
             kwargs[key] = tuple(value)

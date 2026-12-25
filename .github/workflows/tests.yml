@@ -12,9 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install ruff
+      - run: python -m pip install ruff mypy
       - name: Ruff
         run: ruff check .
+      - name: Mypy
+        run: mypy remem
 
   test:
     runs-on: ${{ matrix.os }}
@@ -33,9 +35,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install (core only, no optional extras)
-        run: python -m pip install . pytest
-      - name: Unit and integration tests
-        run: python -m pytest tests -q
+        run: python -m pip install . pytest pytest-cov
+      - name: Unit and integration tests (with coverage)
+        run: python -m pytest tests --cov=remem --cov-report=term-missing -q
       - name: Command-line tool
         run: remem demo
 

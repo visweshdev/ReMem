@@ -59,7 +59,8 @@ def _knapsack(pool: list[ScoredCandidate], vals: dict[str, float], k: int, budge
     if n == 0:
         return []
     if budget > 1500:  # DP table would be large; fall back to greedy by density
-        out, used = [], 0
+        out: list[ScoredCandidate] = []
+        used = 0
         for sc in sorted(pool, key=lambda s: -vals[s.cand.fact_id] / max(1, s.tokens)):
             if len(out) < k and used + sc.tokens <= budget:
                 out.append(sc)
