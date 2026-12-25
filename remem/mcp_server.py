@@ -54,12 +54,14 @@ def get_memory() -> ReMem:
 
 
 def _make_embedder():
-    kind = os.environ.get("REMEM_EMBEDDER", "hash").lower()
+    kind = os.environ.get("REMEM_EMBEDDER", "").strip().lower()
     if kind in ("st", "sentence-transformers", "sentence_transformers"):
         from remem.embedders import SentenceTransformerEmbedder
         return SentenceTransformerEmbedder(os.environ.get("REMEM_ST_MODEL", "all-MiniLM-L6-v2"))
-    from remem.offline import ConceptHashEmbedder
-    return ConceptHashEmbedder(dim=256)
+    if kind == "hash":
+        from remem.offline import ConceptHashEmbedder
+        return ConceptHashEmbedder(dim=256)
+    return None
 
 
 # ── tool implementations (plain functions so they can be unit-tested without an MCP client) ──

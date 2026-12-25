@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from remem.ledger import MemoryLedger
+from remem.storage import load_ledger_from_path
 from remem.viz.ledger_cli import lifecycle
 
 TEMPLATE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -88,11 +89,13 @@ def build_html(ledger: MemoryLedger, source: str = "") -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="remem.viz.dashboard")
-    ap.add_argument("ledger", type=Path, help="path to ledger.json (a ReMem store directory also works)")
+    ap.add_argument("ledger", type=Path, help="path to a ReMem store directory, remem.db, or ledger.json")
     ap.add_argument("-o", "--out", type=Path, default=Path("remem_dashboard.html"))
     a = ap.parse_args(argv)
-    path = a.ledger / "ledger.json" if a.ledger.is_dir() else a.ledger
-    a.out.write_text(build_html(MemoryLedger.load(path), str(path)), encoding="utf-8")
+    target = a.ledger
+    if target.is_dir():
+        target = target / "remem.db" if (target / "remem.db").exists() else target / "ledger.json"
+    a.out.write_text(build_html(load_ledger_from_path(a.ledger), str(target)), encoding="utf-8")
     print(f"wrote {a.out}")
     return 0
 

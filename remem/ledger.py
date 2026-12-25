@@ -24,6 +24,34 @@ class MemoryLedger:
         self.records: dict[str, MemoryRecord] = {}
         self.step: int = 0
         self._df: Counter[str] = Counter()
+        self._df_stale: bool = False
+        self._dirty: set[str] = set()
+        self._pending_events: list[tuple[str, LifecycleEvent]] = []
+
+    def mark_dirty(self, fact_id: str) -> None:
+        self._dirty.add(fact_id)
+
+    def drain_dirty(self) -> tuple[set[str], list[tuple[str, LifecycleEvent]]]:
+        dirty = set(self._dirty)
+        events = list(self._pending_events)
+        self._dirty.clear()
+        self._pending_events.clear()
+        return dirty, events
+
+    def clear_dirty(self) -> None:
+        self._dirty.clear()
+        self._pending_events.clear()
+
+    def mark_df_stale(self) -> None:
+        self._df_stale = True
+
+    def _ensure_df(self) -> None:
+        if not self._df_stale:
+            return
+        self._df.clear()
+        for rec in self.records.values():
+            self._df.update(set(content_tokens(rec.original_text)))
+        self._df_stale = False
 
     # ── lifecycle ──────────────────────────────────────────────────────────────
     def tick(self) -> int:
@@ -63,17 +91,22 @@ class MemoryLedger:
     def add_record(self, rec: MemoryRecord) -> None:
         rec.last_updated_step = self.step
         self.records[rec.fact_id] = rec
-        self._df.update(set(content_tokens(rec.original_text)))
+        if not self._df_stale:
+            self._df.update(set(content_tokens(rec.original_text)))
+        self._dirty.add(rec.fact_id)
         self.log(rec, "CREATED", f"t={rec.time:.0f} tokens={rec.tokens}")
 
     def get(self, fact_id: str) -> MemoryRecord | None:
         return self.records.get(fact_id)
 
     def log(self, rec: MemoryRecord, kind: str, detail: str = "", utility: float | None = None) -> None:
-        rec.events.append(LifecycleEvent(self.step, kind, detail, utility))
+        ev = LifecycleEvent(self.step, kind, detail, utility)
+        rec.events.append(ev)
         if len(rec.events) > MAX_EVENTS:
             del rec.events[1 : len(rec.events) - MAX_EVENTS + 1]  # keep CREATED, drop oldest after it
         rec.last_updated_step = self.step
+        self._dirty.add(rec.fact_id)
+        self._pending_events.append((rec.fact_id, ev))
 
     def set_state(self, rec: MemoryRecord, new: MemState, why: str) -> bool:
         if rec.state == new:
@@ -107,6 +140,7 @@ class MemoryLedger:
 
     # ── corpus statistics used by compression ──────────────────────────────────
     def df_fraction(self, token: str) -> float:
+        self._ensure_df()
         n = max(1, len(self.records))
         return self._df.get(token, 0) / n
 

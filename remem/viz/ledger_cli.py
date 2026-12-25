@@ -19,6 +19,7 @@ from itertools import groupby
 from pathlib import Path
 
 from remem.ledger import MemoryLedger
+from remem.storage import load_ledger_from_path
 from remem.types import MemoryRecord
 
 SORTS = {
@@ -104,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--id")
     ap.add_argument("--contradictions", action="store_true")
     a = ap.parse_args(argv)
-    led = MemoryLedger.load(a.ledger)
+    led = load_ledger_from_path(a.ledger)
 
     if a.id:
         rec = led.get(a.id)

@@ -52,6 +52,7 @@ class ContradictionDetector:
         # no longer true (e.g. an LLM asked "is this an update?"). Without one, "check" facts never retire anything.
         self.confirm: Callable[[MemoryRecord, MemoryRecord], bool] | None = None
         self.by_key: dict[Key, list[str]] = {}
+        self._by_attr: dict[str, set[str]] = {}
         self.volatile_attrs: set[str] = set()
         self.conflicts: list[Conflict] = []
         # schema learning: which attributes are single-valued, inferred from outcome evidence
@@ -86,9 +87,22 @@ class ContradictionDetector:
                     decisions[ids] = confirm(old, new)
         return tuple(ids for ids, confirmed in decisions.items() if confirmed)
 
+    def index_record(self, rec: MemoryRecord) -> None:
+        """Index a loaded record in `by_key` and `_by_attr` without running conflict detection."""
+        for attr in rec.attribute_keys:
+            self._by_attr.setdefault(attr.lower(), set()).add(rec.fact_id)
+        if not self.cfg.enabled or rec.semantic_role not in self.cfg.roles:
+            return
+        for key in self.keys_of(rec):
+            peers = self.by_key.setdefault(key, [])
+            if rec.fact_id not in peers:
+                peers.append(rec.fact_id)
+
     def on_ingest(self, rec: MemoryRecord,
                   confirmed_updates: tuple[tuple[str, str], ...] | None = None) -> list[Conflict]:
         found: list[Conflict] = []
+        for attr in rec.attribute_keys:
+            self._by_attr.setdefault(attr.lower(), set()).add(rec.fact_id)
         if not self.cfg.enabled:
             return found
         if rec.semantic_role not in self.cfg.roles:
@@ -282,13 +296,22 @@ class ContradictionDetector:
         Stable attributes never decay, so old-but-true facts are not punished for age alone.
         """
         hl = self.cfg.conf_half_life_days
-        if not (self.cfg.enabled and hl > 0):
+        if not (self.cfg.enabled and hl > 0) or not self.volatile_attrs:
             return
-        for rec in self.ledger.records.values():
-            if not any(a.lower() in self.volatile_attrs for a in rec.attribute_keys):
-                continue
-            age = max(0.0, (now - rec.time) / 86400.0)
-            rec.confidence = max(self.cfg.conf_floor, math.pow(0.5, age / hl))
+        seen: set[str] = set()
+        for attr in self.volatile_attrs:
+            for fid in self._by_attr.get(attr, ()):
+                if fid in seen:
+                    continue
+                seen.add(fid)
+                rec = self.ledger.get(fid)
+                if rec is None:
+                    continue
+                age = max(0.0, (now - rec.time) / 86400.0)
+                new_conf = max(self.cfg.conf_floor, math.pow(0.5, age / hl))
+                if abs(new_conf - rec.confidence) > 1e-12:
+                    rec.confidence = new_conf
+                    self.ledger.mark_dirty(fid)
 
     # ── validity ───────────────────────────────────────────────────────────────
     @staticmethod

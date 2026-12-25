@@ -4,7 +4,7 @@ The 25:50 case is from the real LongMemEval run: a small extractor filed "person
 "hopes to beat their personal best" under the same key, and key-match replacement threw the answer away.
 """
 
-import json
+import sqlite3
 from types import SimpleNamespace
 
 import pytest
@@ -91,12 +91,18 @@ def test_update_policy_and_source_survive_reload(tmp_path, embedder):
     m = ReMem(tmp_path, embedder=embedder)
     old, _ = _add_pair(m)
     m.add("Billing uses API v2.", entity="billing", attribute="api_version", source="user: billing is on v2 now")
-    m2 = ReMem(tmp_path, embedder=embedder)                     # replay facts.jsonl: still no replacement
+    m.close()
+    m2 = ReMem(tmp_path, embedder=embedder)                     # reload from SQLite: still no replacement
     assert m2.inspect(old)["state"] == "ACTIVE"
-    facts = [json.loads(line) for line in (tmp_path / "facts.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert facts[1]["update_policy"] == "check" and facts[2]["source"] == "user: billing is on v2 now"
+    conn = sqlite3.connect(str(tmp_path / "remem.db"))
+    try:
+        rows = conn.execute("SELECT update_policy, source FROM facts ORDER BY seq ASC").fetchall()
+    finally:
+        conn.close()
+    assert rows[1][0] == "check" and rows[2][1] == "user: billing is on v2 now"
     hit = next(h for h in m2.search("billing API version").items if "v2" in h.text)
     assert hit.source == "user: billing is on v2 now"
+    m2.close()
 
 
 def test_mcp_keeps_both_unless_the_model_says_it_is_an_update(tmp_path, monkeypatch):

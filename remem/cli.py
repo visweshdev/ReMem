@@ -8,9 +8,9 @@
     remem demo                     # the example from the README
     remem dashboard -o memory.html
 
-The memory lives in a folder: `--store PATH` (default: $REMEM_PATH, else ~/.remem/cli). Feedback needs the search
-that produced it, and pending searches only live inside one process, so outcomes are given in `remem shell`
-(or from Python with `mem.feedback`).
+The memory lives in a folder: `--store PATH` (default: $REMEM_PATH, else ~/.remem/cli). Pending searches
+are persisted in SQLite (`pending_searches`), so `remem feedback <search_id> --good/--bad` works across
+separate CLI calls and restarts, as well as inside `remem shell`.
 """
 
 from __future__ import annotations
@@ -24,15 +24,28 @@ from pathlib import Path
 DEFAULT_STORE = "~/.remem/cli"
 
 
+def _make_cli_embedder():
+    kind = os.environ.get("REMEM_EMBEDDER", "").strip().lower()
+    if kind in ("st", "sentence-transformers", "sentence_transformers"):
+        from remem.embedders import SentenceTransformerEmbedder
+        return SentenceTransformerEmbedder(os.environ.get("REMEM_ST_MODEL", "all-MiniLM-L6-v2"))
+    if kind == "hash":
+        from remem.offline import ConceptHashEmbedder
+        return ConceptHashEmbedder(dim=256)
+    return None
+
+
 def _memory(store: str):
     from remem.api import ReMem
-    return ReMem(Path(store).expanduser())
+    return ReMem(Path(store).expanduser(), embedder=_make_cli_embedder())
 
 
 def _print_hits(res, out) -> None:
     if not res.items:
         print("  (no memories match)", file=out)
         return
+    if res.search_id:
+        print(f"  search_id: {res.search_id}", file=out)
     for i, h in enumerate(res.items, 1):
         print(f"  {i}. [{h.id}] {h.text}", file=out)
         print(f"     score {h.score:.2f}  similarity {h.similarity:.2f}  {h.state}", file=out)
@@ -147,6 +160,16 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("demo", help="run the README demo (in memory, nothing saved)")
     p = sub.add_parser("dashboard", help="write a self-contained HTML dashboard")
     p.add_argument("-o", "--out", default="memory.html")
+    p = sub.add_parser("feedback", help="report outcome for a previous search_id (works across restarts)")
+    p.add_argument("search_id")
+    outcome_grp = p.add_mutually_exclusive_group(required=True)
+    outcome_grp.add_argument("--good", action="store_true", help="the search helped")
+    outcome_grp.add_argument("--bad", action="store_true", help="the search did not help or misled")
+    p.add_argument("--used", nargs="*", default=[], help="memory IDs actually relied on")
+    p.add_argument("--answer", default=None, help="optional final answer text")
+    p = sub.add_parser("migrate", help="convert a legacy JSON store to SQLite WAL (keeps a backup)")
+    p.add_argument("path", nargs="?", default=None, help="legacy store folder (defaults to --store)")
+    p.add_argument("--backup-dir", default=None, help="optional directory for the JSON backup")
     a = ap.parse_args(argv)
 
     if a.cmd == "demo":
@@ -160,6 +183,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "dashboard":
         from remem.viz.dashboard import main as dash_main
         return dash_main([str(Path(a.store).expanduser()), "-o", a.out]) or 0
+    if a.cmd == "migrate":
+        from remem.storage import migrate_store
+        target = Path(a.path if a.path is not None else a.store).expanduser()
+        try:
+            info = migrate_store(target, backup_dir=a.backup_dir, embedder=_make_cli_embedder())
+        except (FileNotFoundError, FileExistsError, RuntimeError, ValueError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(f"migrated {info['facts']} facts ({info['events']} events) -> {info['db_path']}")
+        print(f"backup saved to {info['backup_dir']}")
+        return 0
 
     mem = _memory(a.store)
     try:
@@ -168,6 +202,9 @@ def main(argv: list[str] | None = None) -> int:
                           update="replace" if a.replace else "check"))
         elif a.cmd == "search":
             _print_hits(mem.search(a.query, k=a.k, task="cli"), sys.stdout)
+        elif a.cmd == "feedback":
+            credit = mem.feedback(a.search_id, success=bool(a.good), used_ids=a.used, answer=a.answer)
+            print("recorded: " + ", ".join(f"[{k}] {v:+.2f}" for k, v in credit.items()))
         elif a.cmd == "list":
             _print_list(mem.list(state=a.state, limit=a.limit), sys.stdout)
         elif a.cmd == "inspect":
@@ -181,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     except (KeyError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    finally:
+        mem.close()
     return 0
 
 

@@ -145,12 +145,13 @@ class ReMemSystem:
         self.detector.decay(now)
         ref = now if as_of is None else as_of
 
-        considered: list[tuple[Candidate, object, MemState]] = []
+        considered: list[tuple[Candidate, MemoryRecord, MemState]] = []
         for cand in pool:
             rec = self.ledger.get(cand.fact_id)
             if rec is None:  # candidate the system never saw ingested; register defensively
                 rec = self.ledger.register(cand)
             rec.n_pooled += 1
+            self.ledger.mark_dirty(rec.fact_id)
             if cfg.contradiction.enabled and cfg.contradiction.as_of_validity:
                 if not ContradictionDetector.valid_at(rec, ref):
                     continue
@@ -186,6 +187,7 @@ class ReMemSystem:
                 prob *= cfg.retention.low_value_penalty
                 comps["state_penalty"] = -(1 - cfg.retention.low_value_penalty)
             rec.last_utility = prob
+            self.ledger.mark_dirty(rec.fact_id)
             scored.append(ScoredCandidate(
                 cand=cand, utility=rank, prob=prob,
                 components=comps, state=eff.value, text=text, tokens=toks, features=feats,
@@ -214,6 +216,8 @@ class ReMemSystem:
 
         for sc in selected:
             rec = self.ledger.get(sc.cand.fact_id)
+            if rec is None:
+                continue
             rec.n_retrieved += 1
             rec.last_retrieved_step = step
             rec.last_reason = sc.reason
@@ -268,6 +272,8 @@ class ReMemSystem:
             if fid in have:
                 continue
             rec = self.ledger.get(fid)
+            if rec is None:
+                continue
             cs = rec.classes.get(task_class)
             if cs is not None and cs.n_ctx >= sel.guard_min_evidence and                     self.ledger.class_rate(rec, task_class, u.prior_a, u.prior_b, u.class_shrink) < sel.guard_rate:
                 continue                                    # evidence says it is useless for this task class
@@ -310,7 +316,10 @@ class ReMemSystem:
         thr = cfg.attribution.credit_threshold
         for sc in ctx.selected:
             rec = led.get(sc.cand.fact_id)
+            if rec is None:
+                continue
             att = atts[sc.cand.fact_id]
+            led.mark_dirty(rec.fact_id)
             if success:
                 rec.n_success_ctx += 1
                 rec.n_credited += att.credit
