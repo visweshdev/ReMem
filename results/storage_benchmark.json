@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-12-25T06:04:48Z",
+  "python": "3.14.3",
+  "sqlite": "3.50.4",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu_count": 18,
+  "dim": 384,
+  "notes": "Search/add exclude embedding model inference (pre-cached 384-d unit vectors); includes SQLite WAL commits.",
+  "scales": [
+    {
+      "memories": 1000,
+      "dim": 384,
+      "db_size_mb": 3.02,
+      "add": {
+        "n": 50,
+        "mean_ms": 0.471,
+        "p50_ms": 0.321,
+        "p95_ms": 0.513,
+        "p99_ms": 3.862,
+        "max_ms": 7.053
+      },
+      "search": {
+        "n": 100,
+        "mean_ms": 3.358,
+        "p50_ms": 2.228,
+        "p95_ms": 3.495,
+        "p99_ms": 7.151,
+        "max_ms": 100.742
+      },
+      "startup": {
+        "n": 3,
+        "mean_ms": 46.29,
+        "p50_ms": 45.248,
+        "p95_ms": 49.348,
+        "p99_ms": 49.713,
+        "max_ms": 49.804
+      }
+    },
+    {
+      "memories": 10000,
+      "dim": 384,
+      "db_size_mb": 23.98,
+      "add": {
+        "n": 50,
+        "mean_ms": 0.511,
+        "p50_ms": 0.291,
+        "p95_ms": 0.521,
+        "p99_ms": 5.439,
+        "max_ms": 9.944
+      },
+      "search": {
+        "n": 100,
+        "mean_ms": 4.782,
+        "p50_ms": 3.564,
+        "p95_ms": 5.344,
+        "p99_ms": 8.868,
+        "max_ms": 112.374
+      },
+      "startup": {
+        "n": 3,
+        "mean_ms": 366.464,
+        "p50_ms": 366.249,
+        "p95_ms": 379.834,
+        "p99_ms": 381.042,
+        "max_ms": 381.344
+      }
+    },
+    {
+      "memories": 100000,
+      "dim": 384,
+      "db_size_mb": 232.36,
+      "add": {
+        "n": 50,
+        "mean_ms": 1.196,
+        "p50_ms": 0.335,
+        "p95_ms": 0.555,
+        "p99_ms": 22.139,
+        "max_ms": 42.845
+      },
+      "search": {
+        "n": 100,
+        "mean_ms": 11.811,
+        "p50_ms": 7.572,
+        "p95_ms": 10.012,
+        "p99_ms": 190.192,
+        "max_ms": 213.169
+      },
+      "startup": {
+        "n": 3,
+        "mean_ms": 3674.363,
+        "p50_ms": 3607.534,
+        "p95_ms": 3788.537,
+        "p99_ms": 3804.626,
+        "max_ms": 3808.649
+      }
+    }
+  ]
+}
