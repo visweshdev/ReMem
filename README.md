@@ -34,25 +34,26 @@ tokens. Nothing is ever deleted, and every decision can be inspected.
 
 ## Quickstart
 
-Download the v0.3.0 wheel and install it with `python -m pip install remem-0.3.0-py3-none-any.whl`, then run `remem demo`.
-[Release downloads and checksums](https://github.com/visweshdev/ReMem/releases/tag/v0.3.0)
+Install ReMem with local neural embeddings (`sentence-transformers`, recommended for semantic search):
 
-▶ **New to this? Watch the install video (under 1½ minutes):** [`docs/video/install_and_run.mp4`](docs/video/install_and_run.mp4)
-(clone, install, run the demo, try the `remem` shell, use it in your own code, run the tests; every output in it is from a real run).
+```bash
+pip install "remem[embeddings]"
+```
 
-Run the examples from a source checkout:
+Or from a source checkout:
 
 ```bash
 git clone https://github.com/visweshdev/ReMem.git
 cd ReMem
-pip install -e .                 # core needs only numpy and pyyaml
-python examples/basic_api.py     # the demo above
+pip install -e ".[embeddings]"   # core needs only numpy and pyyaml; embeddings adds sentence-transformers
+python examples/basic_api.py     # offline demo above
 ```
 
 ```python
 from remem import ReMem
+from remem.embedders import SentenceTransformerEmbedder
 
-mem = ReMem("my_memory")                                          # a folder; saved and reloaded automatically
+mem = ReMem("my_memory", embedder=SentenceTransformerEmbedder())  # SQLite WAL store; safe across restarts & processes
 mem.add("Our server is in east-1.", entity="server", attribute="region")
 mem.add("Our server moved to west-2.", entity="server", attribute="region", update="replace")
 
@@ -60,23 +61,37 @@ hits = mem.search("Where is our server?")
 print(hits.items[0].text)                                         # Our server moved to west-2.
 
 # ... your agent answers using hits.items ...
-mem.feedback(hits.search_id, success=True, used_ids=[hits.items[0].id])      # this is what it learns from
+mem.feedback(hits.search_id, success=True, used_ids=[hits.items[0].id])      # works even after a restart
 ```
+
+> [!NOTE]
+> Calling `ReMem("my_memory")` without an `embedder` falls back to the offline `ConceptHashEmbedder` and emits a
+> `UserWarning` — fine for unit tests and offline demos, weak for real natural-language queries. Use
+> `SentenceTransformerEmbedder()` (or `OpenAIEmbedder`) in practice.
 
 Three calls: **add** facts, **search** before answering, **feedback** after. `mem.inspect(id)` shows any memory's state, credit
 and history, and `mem.search(..., as_of=timestamp)` asks about the past, when retired facts come back.
+State is stored in SQLite (WAL mode) at `<path>/remem.db`, so searches write only the rows they changed, concurrent processes
+do not overwrite each other, and `pending_searches` survive restarts. Upgrading an older JSON store (`facts.jsonl` +
+`ledger.json`) takes one command and keeps a backup: `remem migrate <path>`.
 By default, two facts sharing an entity and attribute stay active unless an update checker confirms a replacement.
 Use `update="replace"` when you already know the newer fact replaces the older one.
+
+▶ **New to this? Watch the install video (under 1½ minutes):** [`docs/video/install_and_run.mp4`](docs/video/install_and_run.mp4)
+(clone, install, run the demo, try the `remem` shell, use it in your own code, run the tests; every output in it is from a real run).
 
 ### No code? Use the `remem` command
 
 ```bash
+export REMEM_EMBEDDER=sentence-transformers   # optional; defaults to basic hash embedder with a warning
 remem add "Our server is in east-1." --entity server --attribute region
 remem add "Our server moved to west-2." --entity server --attribute region --replace
-remem search "Where is our server?"
-remem list                       # every memory and its state
-remem shell                      # interactive: search, then type 'good 1' or 'bad [1]' and watch the ranking change
-remem dashboard -o memory.html   # open in a browser
+remem search "Where is our server?"         # prints search_id for later feedback
+remem feedback <search_id> --good --used <fact_id>
+remem list                                  # every memory and its state
+remem migrate ~/.remem/old_json_store       # upgrade legacy JSON store to SQLite (keeps backup)
+remem shell                                 # interactive: search, then type 'good 1' or 'bad [1]'
+remem dashboard -o memory.html              # open in a browser
 ```
 
 Memories are kept in `~/.remem/cli` (change with `--store PATH` or `REMEM_PATH`). `remem --help` lists everything.
@@ -157,6 +172,7 @@ Real benchmark, real LLM, nothing simulated: LongMemEval's 72 knowledge-update q
 | Extracted facts + keep newest fact per key (rule) | 45.8% | 55.6% | 13.9% |
 | Extracted facts + **ReMem 0.2** | 45.8% | 58.3% | 12.5% |
 
+- **Pre-registered 470-question LongMemEval retrieval study (`all-MiniLM-L6-v2`):** ReMem scored **72.55%** `turn_recall@5` vs **70.64%** for plain cosine search (**+1.91 pp**, 95% CI **+0.43 to +3.40**, McNemar $p = 0.0225$) and **34.68%** for recency-first `newest_fact` (**+37.87 pp**); `newest_evidence@5` improved **+2.55 pp** (12–0 wins, $p = 0.0005$). Because single-shot raw-turn gains are modest (~2 pp) and the 470-question LLM QA + Mem0 run is still pending, claims remain narrowed to these verified regimes. [Protocol](docs/MAIN_CLAIM_PROTOCOL.md) · [Results](docs/MAIN_CLAIM_RESULTS.md)
 - **LongMemEval source-checked rerun (72 questions):** source-checked ReMem scored **69.4%** vs **62.5%** for raw cosine (+6.9 pp, 95% CI −5.6 to +18.1) and **45.8%** for newest-per-key (+23.6 pp, 95% CI +11.1 to +36.1). [Supersession evaluation](docs/SUPERSESSION_EVALUATION.md)
 - **LoCoMo feedback ablation (80 held-out questions):** compares plain search with ReMem feedback off/on under shared token budgets. [Protocol and results](docs/FEEDBACK_ABLATION.md)
 - **Controlled support-routing workflow (20 unseen seeds):** feedback improved held-out routing from **73.85%** to **95.63%** under explicit task outcomes with a deterministic reader. [Workflow, costs, and limits](docs/WORKFLOW_ASSISTANT.md)
@@ -175,8 +191,10 @@ See [`docs/EVALUATION.md`](docs/EVALUATION.md) for the complete methodology, ret
 | Guide | What it covers |
 |---|---|
 | [Technical architecture](docs/ARCHITECTURE.md) | Utility model, credit assignment, adaptive retention, contradiction/staleness, cost-aware knapsack, module map |
+| [Storage & speed benchmarks](docs/BENCHMARKS.md) | SQLite WAL add/search/startup latency and disk footprint at 1K, 10K, and 100K memories |
 | [Integrations & tools](docs/INTEGRATIONS.md) | Embeddings, FAISS/Chroma, LLM extraction, LangChain retriever, MCP config, dashboard, CLI inspector, reproduction |
 | [Evaluation & failure analysis](docs/EVALUATION.md) | Full LongMemEval & LoCoMo methodology, tables, limitations, failure analysis, and future work |
+| [Main-claim protocol & 470-Q results](docs/MAIN_CLAIM_RESULTS.md) | Pre-registered 470-question LongMemEval protocol, paired CIs, McNemar tests, and Mem0 QA harness |
 | [Supersession evaluation](docs/SUPERSESSION_EVALUATION.md) | 72-question source-checked rerun, MemoryAgentBench transfer check, temporal/multi-session retrieval, traces |
 | [Feedback ablation](docs/FEEDBACK_ABLATION.md) | LoCoMo outcome-feedback protocol, paired intervals, and representative cases |
 | [Support-routing workflow](docs/WORKFLOW_ASSISTANT.md) | Multi-session workflow benchmark, leave-one-out replay, latency, and token budgets |

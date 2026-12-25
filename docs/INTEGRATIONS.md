@@ -71,7 +71,8 @@ See also: [Claude Desktop setup guide](../examples/claude_desktop_mcp.md).
 
 ```bash
 python -m remem.viz.dashboard ~/.remem/myproject -o memory.html          # self-contained HTML; open in a browser
-python -m remem.viz.ledger_cli ~/.remem/myproject/ledger.json --list --state LOW_VALUE
+python -m remem.viz.ledger_cli ~/.remem/myproject --list --state LOW_VALUE
+remem migrate ~/.remem/legacy_json_store                                 # upgrade JSON store to SQLite WAL (keeps backup)
 ```
 
 Token budgets use a word-and-punctuation proxy by default. Install `.[tokenizer]`, then use `remem.offline.set_tokenizer("tiktoken")` or set `REMEM_TOKENIZER=tiktoken` before storing memories to count tokens with `cl100k_base`.

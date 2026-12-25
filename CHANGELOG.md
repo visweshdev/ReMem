@@ -4,6 +4,25 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 ## [Unreleased]
 
+### Added
+- SQLite WAL persistence (`remem/storage.py`) replacing full-file `facts.jsonl` + `ledger.json` rewrites: tables
+  `facts`, `memory_state`, `events`, `pending_searches`, `meta`, and `schema_version`. Searches write only dirty
+  `memory_state` rows and newly appended events, `pending_searches` survives process restarts (`remem feedback` works
+  across invocations), and `BEGIN IMMEDIATE` + monotonic revision syncing prevents lost updates across concurrent
+  writer processes.
+- One-command legacy JSON store migration (`remem migrate <path>` / `remem.migrate_store`) that preserves a timestamped
+  JSON backup and produces identical search results.
+- Crash-safety (100 mid-write subprocess kills) and two-process concurrent writer tests in `tests/test_sqlite_storage.py`.
+- Reproducible 1K / 10K / 100K storage & retrieval benchmark (`experiments/bench_storage.py`, published in
+  `docs/BENCHMARKS.md`): 5.34 ms p95 search overhead at 10K memories and 10.01 ms p95 at 100K (excluding embedding model).
+- `UserWarning` when `ReMem` falls back to the basic `ConceptHashEmbedder`, with `SentenceTransformerEmbedder` now
+  recommended in the README Quickstart.
+- CI `mypy` type checking and `pytest-cov` coverage reporting (80% minimum threshold) in `.github/workflows/tests.yml`,
+  plus PyPI Trusted Publishing job in `.github/workflows/release.yml`.
+- Pre-registered 470-question evaluation protocol (`docs/MAIN_CLAIM_PROTOCOL.md`) and scaled comparison harness
+  (`experiments/run_main_claim_eval.py`) comparing plain search, newest-fact, ReMem, and Mem0 with paired bootstrap
+  95% CIs and exact McNemar p-values.
+
 - Published the 72-question LongMemEval supersession rerun, with paired intervals, scored traces, and the original
   0.2 result. Added a conflict-resolution transfer check, temporal and multi-session retrieval results, and a development
   comparison of two extraction and answer models. [Evaluation report](docs/SUPERSESSION_EVALUATION.md)
