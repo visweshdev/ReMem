@@ -11,20 +11,11 @@ import pytest
 
 from remem import ReMem
 from remem.extract import UPDATE_PROMPT, ExtractedFact, LLMUpdateChecker
+from tests.conftest import FakeChat
 
 DAY = 86400.0
 BEST = "The user's personal best time in the charity 5K run is 25:50."
 VAGUE = "The user is training for a charity 5K run and hopes to beat their personal best time."
-
-
-class FakeChat:
-    def __init__(self, reply):
-        self.reply, self.calls = reply, []
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
-
-    def _create(self, **kw):
-        self.calls.append(kw)
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.reply))])
 
 
 def _add_pair(m, update="check"):
@@ -105,11 +96,8 @@ def test_update_policy_and_source_survive_reload(tmp_path, embedder):
     m2.close()
 
 
-def test_mcp_keeps_both_unless_the_model_says_it_is_an_update(tmp_path, monkeypatch):
-    import remem.mcp_server as srv
-    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
-    monkeypatch.setattr(srv, "_mem", None)
-    monkeypatch.setattr(srv, "_unreported", {})
+def test_mcp_keeps_both_unless_the_model_says_it_is_an_update(mcp_server, monkeypatch):
+    srv = mcp_server
     monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "0")
     a = srv.memory_remember(BEST, "user", "personal_best_time")["id"]
     srv.memory_remember(VAGUE, "user", "personal_best_time")

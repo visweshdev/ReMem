@@ -9,16 +9,7 @@ import pytest
 
 from remem import ReMem
 from remem.extract import LLMFactExtractor, SentenceSplitter, parse_facts
-
-
-class FakeChat:
-    def __init__(self, reply):
-        self.reply, self.calls = reply, []
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
-
-    def _create(self, **kw):
-        self.calls.append(kw)
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.reply))])
+from tests.conftest import FakeChat
 
 
 def test_llm_extractor_parses_and_normalises_and_feeds_supersession(embedder):

@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from contextlib import nullcontext
 from dataclasses import asdict
 
 import pytest
@@ -66,6 +67,7 @@ def test_reopen_uses_saved_decisions_without_calling_the_checker(tmp_path, embed
     old = memory.add(V1, when=1, **KEY)
     memory.save()
     new = memory.add(V2, when=2, **KEY)
+    target_dir = tmp_path
     if saved_snapshot == "missing":
         memory.close()
         conn = sqlite3.connect(str(tmp_path / "remem.db"))
@@ -76,33 +78,26 @@ def test_reopen_uses_saved_decisions_without_calling_the_checker(tmp_path, embed
             conn.close()
     elif saved_snapshot == "legacy":
         # Simulate a legacy JSON store whose facts.jsonl predates `confirmed_updates`
-        legacy_dir = tmp_path / "legacy_store"
-        legacy_dir.mkdir()
+        target_dir = tmp_path / "legacy_store"
+        target_dir.mkdir()
         facts_rows = []
         for fact in memory._facts.values():
             row = asdict(fact)
             row.pop("confirmed_updates", None)
             facts_rows.append(row)
-        (legacy_dir / "facts.jsonl").write_text(
+        (target_dir / "facts.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in facts_rows), encoding="utf-8"
         )
-        (legacy_dir / "ledger.json").write_text(
+        (target_dir / "ledger.json").write_text(
             json.dumps(memory.system.ledger.to_dict()), encoding="utf-8"
         )
         memory.close()
-        with pytest.warns(UserWarning, match="legacy JSON"):
-            restored = ReMem(legacy_dir, embedder=embedder, update_checker=unavailable_checker)
-        assert restored.inspect(old)["superseded_by"] == new
-        assert restored.inspect(new)["state"] == "ACTIVE"
-        with pytest.raises(ConnectionError, match="checker unavailable"):
-            restored.add(V3, when=3, **KEY)
-        assert restored.stats()["memories"] == 2
-        restored.close()
-        return
     else:
         memory.close()
 
-    restored = ReMem(tmp_path, embedder=embedder, update_checker=unavailable_checker)
+    ctx = pytest.warns(UserWarning, match="legacy JSON") if saved_snapshot == "legacy" else nullcontext()
+    with ctx:
+        restored = ReMem(target_dir, embedder=embedder, update_checker=unavailable_checker)
     assert restored.inspect(old)["superseded_by"] == new
     assert restored.inspect(new)["state"] == "ACTIVE"
     with pytest.raises(ConnectionError, match="checker unavailable"):

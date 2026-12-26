@@ -1,3 +1,5 @@
+import pytest
+
 from remem.attribution import Attributor
 from remem.config import AttributionConfig
 from remem.types import AgentTrace
@@ -25,25 +27,22 @@ def test_signals_credit_only_memories_the_action_depended_on():
     assert atts["c"].credit == 0.5 and not atts["c"].used       # spurious citation only
 
 
-def test_failure_blames_memories_whose_value_was_used():
-    tr = AgentTrace({"payments.region": "us-east-1"}, [], {"payments.region": "us-east-1"})
+@pytest.mark.parametrize(
+    ("answer", "cited_ids", "tool_args", "expected_blame", "expected_flags"),
+    [
+        ({"payments.region": "us-east-1"}, [], {"payments.region": "us-east-1"}, {"a": 0.0, "b": 1.0, "c": 0.0}, {}),
+        ({}, ["c"], {}, {"a": 0.0, "b": 0.0, "c": 1.0}, {"c": (True, False)}),
+        ({"payments.region": "us-east-1"}, ["a"], {}, {"a": 1.0, "b": 1.0, "c": 0.0}, {}),
+    ],
+    ids=["value_used", "cited_only", "cited_and_value_used"],
+)
+def test_failure_blames_cited_or_value_used_memories(answer, cited_ids, tool_args, expected_blame, expected_flags):
+    tr = AgentTrace(answer, cited_ids, tool_args)
     atts = Attributor(AttributionConfig(method="signals")).attribute(_ctx(), tr, False)
-    assert atts["b"].blame == 1.0 and atts["a"].blame == 0.0
+    assert {k: a.blame for k, a in atts.items()} == expected_blame
     assert all(a.credit == 0 for a in atts.values())
-
-
-def test_failure_blames_cited_memories_without_value_overlap():
-    tr = AgentTrace({}, ["c"], {})
-    atts = Attributor(AttributionConfig(method="signals")).attribute(_ctx(), tr, False)
-    assert atts["c"].blame == 1.0 and atts["c"].cited and not atts["c"].used
-    assert atts["a"].blame == 0.0 and atts["b"].blame == 0.0
-    assert all(a.credit == 0 for a in atts.values())
-
-
-def test_failure_blames_both_cited_and_value_used_memories():
-    tr = AgentTrace({"payments.region": "us-east-1"}, ["a"], {})
-    atts = Attributor(AttributionConfig(method="signals")).attribute(_ctx(), tr, False)
-    assert atts["a"].blame == 1.0 and atts["b"].blame == 1.0 and atts["c"].blame == 0.0
+    for fid, (cited, used) in expected_flags.items():
+        assert (atts[fid].cited, atts[fid].used) == (cited, used)
 
 
 def test_loo_upgrades_necessary_and_discounts_redundant():

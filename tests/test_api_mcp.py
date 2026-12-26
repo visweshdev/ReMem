@@ -79,11 +79,8 @@ def test_historical_query_returns_superseded_fact(embedder):
     assert [h.id for h in past.items] == [old]
 
 
-def test_mcp_tool_functions(tmp_path, monkeypatch):
-    import remem.mcp_server as srv
-    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
-    monkeypatch.setattr(srv, "_mem", None)
-    monkeypatch.setattr(srv, "_unreported", {})
+def test_mcp_tool_functions(mcp_server, monkeypatch):
+    srv = mcp_server
     monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "0")
     srv.memory_remember("The billing service exposes API version v1.", "billing", "api_version")
     new = srv.memory_remember("The billing service migrated and now exposes API version v2.", "billing", "api_version",
@@ -139,11 +136,8 @@ def test_library_supersedes_state_facts_but_keeps_preferences(embedder):
     assert m.inspect(p1)["state"] == "ACTIVE" and m.inspect(p2)["state"] == "ACTIVE"
 
 
-def test_mcp_implicit_feedback(tmp_path, monkeypatch):
-    import remem.mcp_server as srv
-    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
-    monkeypatch.setattr(srv, "_mem", None)
-    monkeypatch.setattr(srv, "_unreported", {})
+def test_mcp_implicit_feedback(mcp_server, monkeypatch):
+    srv = mcp_server
     old = srv.memory_remember("The billing service exposes API version v1.", "billing", "api_version")["id"]
     first = srv.memory_recall("Which API version does billing expose?", "api")
     # a correction of a served state fact counts as a failure blamed on it
@@ -165,12 +159,9 @@ def test_mcp_implicit_feedback(tmp_path, monkeypatch):
     assert "implicit_feedback" not in srv.memory_recall("billing API version?", "api")
 
 
-def test_mcp_auto_feedback_does_not_demote_active_memories(tmp_path, monkeypatch):
-    import remem.mcp_server as srv
-    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
+def test_mcp_auto_feedback_does_not_demote_active_memories(mcp_server, monkeypatch):
+    srv = mcp_server
     monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "1")
-    monkeypatch.setattr(srv, "_mem", None)
-    monkeypatch.setattr(srv, "_unreported", {})
     fid = srv.memory_remember("The billing service exposes API version v2.", "billing", "api_version")["id"]
     last = None
     for _ in range(20):
@@ -261,14 +252,11 @@ def test_add_normalizes_whitespace_only_entity_and_attribute(embedder):
     assert m.inspect(f1)["state"] == "ACTIVE"
 
 
-def test_mcp_concurrent_calls(tmp_path, monkeypatch):
+def test_mcp_concurrent_calls(mcp_server, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
 
-    import remem.mcp_server as srv
-    monkeypatch.setenv("REMEM_PATH", str(tmp_path / "store"))
+    srv = mcp_server
     monkeypatch.setenv("REMEM_AUTO_FEEDBACK", "1")
-    monkeypatch.setattr(srv, "_mem", None)
-    monkeypatch.setattr(srv, "_unreported", {})
 
     def worker(i: int) -> None:
         srv.memory_remember(f"Service s{i} runs on version v1.", f"svc{i}", "version")
