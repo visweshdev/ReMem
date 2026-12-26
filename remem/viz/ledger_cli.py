@@ -1,6 +1,6 @@
 """Developer CLI for inspecting a ReMem ledger (a debugging/research tool, not a UI).
 
-    python -m remem.viz.ledger_cli results/runs/<run>/ledger.json --summary
+    python -m remem.viz.ledger_cli dev/results/runs/<run>/ledger.json --summary
     python -m remem.viz.ledger_cli <ledger.json> --list --sort credited --top 15
     python -m remem.viz.ledger_cli <ledger.json> --list --state ARCHIVED
     python -m remem.viz.ledger_cli <ledger.json> --id fact_00012         # full record + lifecycle

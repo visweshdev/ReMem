@@ -644,7 +644,6 @@ def migrate_store(
     if not legacy_files:
         raise FileNotFoundError(f"no legacy JSON store files found in {store_dir}")
 
-    # Create backup directory first
     if backup_dir is not None:
         bdir = Path(backup_dir).expanduser().resolve()
     else:
@@ -700,7 +699,6 @@ def migrate_store(
                     side.unlink()
         tmp_db.replace(db_path)
 
-        # Re-open in WAL mode to verify integrity
         verified = SQLiteStore(db_path)
         try:
             integrity = verified.conn.execute("PRAGMA integrity_check").fetchone()[0]

@@ -272,7 +272,6 @@ class ReMem:
                     confirm = partial(self._confirm_update, pending=fact)
                     fact = replace(fact, confirmed_updates=self.system.detector.confirmed_updates(record, confirm=confirm))
 
-                # Ingest into backend + ledger + detector
                 if hasattr(self.backend, "ingest_with_vectors"):
                     self.backend.ingest_with_vectors([fact], np.asarray([vec], dtype=np.float32))
                 else:

@@ -3,7 +3,7 @@
 Features are grouped so ablations can switch whole information sources on and off:
 
   static         what the retrieval backend already knows at query time (similarity, rank, age, size)
-  history        retrieval frequency / recency   (the "frequency is not usefulness" strawman)
+  history        retrieval frequency / recency   (frequency-based baseline)
   outcome        what happened when this memory was shown before (Beta posteriors, waste, blame)
   contradiction  staleness / contradiction flags
 """

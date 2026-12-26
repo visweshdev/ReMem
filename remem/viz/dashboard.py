@@ -1,7 +1,7 @@
 """Generate a single-file HTML dashboard for a ReMem ledger (no server, no external assets).
 
     python -m remem.viz.dashboard ~/.remem/default/ledger.json -o memory.html
-    python -m remem.viz.dashboard results/runs/distractor_seed0_C_remem/ledger.json -o dash.html
+    python -m remem.viz.dashboard dev/results/runs/distractor_seed0_C_remem/ledger.json -o dash.html
 
 Shows every memory with its state, usefulness statistics and supersession links; click a row for its full
 lifecycle and recent events. Filter by state or search text. Works offline in any browser.

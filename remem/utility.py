@@ -41,7 +41,7 @@ HEURISTIC_WEIGHTS: dict[str, float] = {
     "recency": 0.10,
     "confidence": 0.05,
     "rank_inv": 0.0,        # set from UtilityConfig.rank_weight
-    "log_ctx": 0.03,        # retrieval frequency: small positive (strawman)
+    "log_ctx": 0.03,        # retrieval frequency: small positive weight
     "retr_recency": 0.03,
     "class_rate": 0.80,     # centred at the prior mean below
     "waste_rate": -0.30,

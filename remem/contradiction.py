@@ -2,7 +2,7 @@
 
 Inputs are what a typical LLM fact-extraction step emits per fact: `entities`,
 `attribute_keys` and a `semantic_role`, plus the fact text and its timestamp.
-A *key* is (entity, attribute_key). Two facts conflict when they share a key, are about the
+A *key* is (entity, attribute_key). Two facts conflict when they share a key and
 differ in *value-bearing* tokens (rare in the corpus or digit-bearing; update cues and template
 wording ignored). The text-similarity guard `min_sim` applies only to the cue path. Whether a conflict means "the old fact is no longer true" depends on the attribute:
 

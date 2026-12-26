@@ -14,7 +14,7 @@ import yaml
 @dataclass
 class UtilityConfig:
     kind: str = "heuristic"              # heuristic | learned
-    model_path: str | None = None        # JSON written by experiments/train_utility.py
+    model_path: str | None = None        # JSON written by dev/experiments/train_utility.py
     feature_groups: tuple[str, ...] = ("static", "history", "outcome", "contradiction")
     explore_c: float = 0.0               # exploration strength
     explore_mode: str = "ucb"            # ucb: + c*posterior_std (deterministic) | thompson: + c*(Beta sample - mean)

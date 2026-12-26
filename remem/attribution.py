@@ -6,7 +6,7 @@ retrieved memories plausibly *contributed*. Nothing here sees ground truth.
 Methods (`AttributionConfig.method`):
 
   presence      equal credit to every memory in context on success, equal blame on failure.
-                The naïve baseline the brief warns against.
+                Uniform credit/blame baseline that ignores per-memory usage signals.
   signals       per-memory credit from two observable signals:
                   cited       the agent reported relying on the memory (self-reported, noisy)
                   used        the memory text contains a value the agent committed to in its

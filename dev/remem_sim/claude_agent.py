@@ -2,7 +2,7 @@
 
     pip install anthropic
     export ANTHROPIC_API_KEY=...
-    python experiments/run_claude_agent.py --model claude-opus-5-5
+    python dev/experiments/run_claude_agent.py --model claude-opus-5-5
 
 Same interface as SimAgent / LLMAgent: `act(task, items) -> AgentResult`. Claude sees only the served memories (id, day,
 text) and the question, and must return JSON (enforced with structured outputs, `output_config.format`) containing one answer
