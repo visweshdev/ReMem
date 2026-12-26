@@ -27,7 +27,7 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from remem.offline import count_tokens, tokenize
+from remem.offline import tokenize
 
 DAY = 86400.0
 T0 = 1_700_000_000.0
@@ -470,14 +470,3 @@ def make_world(family: str | FamilyParams, seed: int, overrides: dict[str, Any] 
 
     params = {k: getattr(p, k) for k in p.__dataclass_fields__}
     return World(p.name, seed, vocab, facts, events, tasks, history, params)
-
-
-def describe(world: World) -> dict[str, Any]:
-    kinds: dict[str, int] = {}
-    for f in world.facts:
-        kinds[f.kind] = kinds.get(f.kind, 0) + 1
-    return {
-        "family": world.family, "seed": world.seed, "n_facts": len(world.facts), "n_tasks": len(world.tasks),
-        "fact_kinds": kinds, "mean_tokens": sum(count_tokens(f.text) for f in world.facts) / max(1, len(world.facts)),
-        "task_kinds": {k: sum(1 for t in world.tasks if t.kind == k) for k in {t.kind for t in world.tasks}},
-    }

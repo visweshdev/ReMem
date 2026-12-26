@@ -10,8 +10,6 @@ from typing import Any, get_type_hints
 
 import yaml
 
-FEATURE_GROUPS = ("static", "history", "outcome", "contradiction")
-
 
 @dataclass
 class UtilityConfig:
@@ -178,7 +176,3 @@ def load_systems(path: str | Path) -> dict[str, SystemConfig]:
         d["name"] = name
         out[name] = from_dict(SystemConfig, d)
     return out
-
-
-def load_yaml(path: str | Path) -> dict[str, Any]:
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))

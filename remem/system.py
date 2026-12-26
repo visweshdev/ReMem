@@ -14,7 +14,7 @@ from __future__ import annotations
 import random
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from remem.attribution import Attribution, Attributor
 from remem.config import SystemConfig
@@ -91,9 +91,9 @@ class ReMemSystem:
         # Thompson exploration is applied in `retrieve`; the utility object then carries no UCB bonus
         explore_c = 0.0 if c.utility.explore_mode == "thompson" else c.utility.explore_c
         if c.ranker == "heuristic":
-            return build_utility(_with(c.utility, kind="heuristic", explore_c=explore_c))
+            return build_utility(replace(c.utility, kind="heuristic", explore_c=explore_c))
         if c.ranker == "learned":
-            return build_utility(_with(c.utility, kind="learned", explore_c=explore_c))
+            return build_utility(replace(c.utility, kind="learned", explore_c=explore_c))
         raise ValueError(f"unknown ranker {c.ranker!r}")
 
     def _text_sim(self, a: str, b: str) -> float:
@@ -173,7 +173,7 @@ class ReMemSystem:
                 rank = prob = cand.sim
                 comps = {"sim": cand.sim}
             else:
-                cand_f = Candidate(**{**cand.__dict__, "confidence": rec.confidence})
+                cand_f = replace(cand, confidence=rec.confidence)
                 feats = self.features.build(cand_f, rec, pool_max_sim=max_sim, now=now,
                                             task_class=task_class, as_of=as_of)
                 rank, prob, comps = self.utility.score(feats)
@@ -346,11 +346,6 @@ class ReMemSystem:
                     self.detector.on_failure_blame(rec)
             self.retention.update(rec)
         return atts
-
-
-def _with(ucfg, **kw):
-    from dataclasses import replace
-    return replace(ucfg, **kw)
 
 
 def _reason(comps: dict[str, float], cand: Candidate, rec) -> str:

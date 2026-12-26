@@ -18,7 +18,6 @@ import sqlite3
 import time
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -527,12 +526,6 @@ class SQLiteStore:
             out.append((seq, fact, _decode_vec(blob), emb_key))
         return out
 
-    def update_fact_embeddings(self, pairs: Iterable[tuple[str, list[float] | np.ndarray]], emb_key: str) -> None:
-        self._conn.executemany(
-            "UPDATE facts SET embedding = ?, embedder_key = ? WHERE fact_id = ?",
-            [(_encode_vec(vec), emb_key, fid) for fid, vec in pairs],
-        )
-
     # ── memory_state ───────────────────────────────────────────────────────────
     def upsert_states(self, records: Iterable[MemoryRecord], updated_rev: int) -> int:
         params = [_record_to_params(rec, updated_rev) for rec in records]
@@ -563,19 +556,13 @@ class SQLiteStore:
         return len(params)
 
     def load_events_for_fact(self, fact_id: str, *, limit: int | None = None) -> list[LifecycleEvent]:
-        if limit is None:
-            rows = self._exec_retry(
-                "SELECT step, kind, detail, utility FROM events WHERE fact_id = ? ORDER BY id ASC",
-                (fact_id,),
-            ).fetchall()
-        else:
+        rows = self._exec_retry(
+            "SELECT step, kind, detail, utility FROM events WHERE fact_id = ? ORDER BY id ASC",
+            (fact_id,),
+        ).fetchall()
+        if limit is not None and len(rows) > limit:
             # Keep CREATED plus latest events, matching MemoryLedger semantics
-            rows = self._exec_retry(
-                "SELECT step, kind, detail, utility FROM events WHERE fact_id = ? ORDER BY id ASC",
-                (fact_id,),
-            ).fetchall()
-            if len(rows) > limit:
-                rows = [rows[0]] + rows[-(limit - 1) :]
+            rows = [rows[0]] + rows[-(limit - 1) :]
         return [LifecycleEvent(int(r[0]), str(r[1]), str(r[2]), None if r[3] is None else float(r[3])) for r in rows]
 
     def load_all_events(self) -> dict[str, list[LifecycleEvent]]:
@@ -792,7 +779,3 @@ def migrate_store(
         "schema_version": schema_ver,
         "backed_up_files": legacy_files,
     }
-
-
-def fact_to_legacy_dict(fact: StoredFact) -> dict[str, Any]:
-    return asdict(fact)
