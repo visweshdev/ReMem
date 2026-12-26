@@ -34,13 +34,15 @@ tokens. Nothing is ever deleted, and every decision can be inspected.
 
 ## Quickstart
 
-Install ReMem with local neural embeddings (`sentence-transformers`, recommended for semantic search):
+Install directly from GitHub (ReMem is not yet published on PyPI):
 
 ```bash
-pip install "remem[embeddings]"
+pip install "git+https://github.com/visweshdev/ReMem.git"
+# Recommended for real semantic search (adds local sentence-transformers embeddings):
+pip install "remem[embeddings] @ git+https://github.com/visweshdev/ReMem.git"
 ```
 
-Or from a source checkout:
+Or from a local clone:
 
 ```bash
 git clone https://github.com/visweshdev/ReMem.git
@@ -126,14 +128,14 @@ stateDiagram-v2
 | **Context size** | fixed top-k | expected-utility knapsack under a token budget |
 | **Explainability** | a score | per-memory ledger: shown / credited / blamed counts, state history, reasons |
 
-For the full utility model, credit assignment, contradiction handling, retention rules, and knapsack selection, see [Technical architecture](docs/ARCHITECTURE.md).
+For the full utility model, credit assignment, contradiction handling, retention rules, knapsack selection, and [storage & engineering tradeoffs](docs/ARCHITECTURE.md#9-storage-concurrency-and-engineering-tradeoffs), see [Technical architecture](docs/ARCHITECTURE.md).
 
 ## Use it with Claude (MCP)
 
 ReMem ships an MCP server, so Claude Code, Claude Desktop or any MCP client can use it as long-term memory:
 
 ```bash
-pip install -e ".[mcp,embeddings]"
+pip install "remem[mcp,embeddings] @ git+https://github.com/visweshdev/ReMem.git"   # or: pip install -e ".[mcp,embeddings]" from a clone
 claude mcp add remem --env REMEM_EMBEDDER=sentence-transformers -- remem-mcp     # Claude Code
 ```
 
@@ -172,7 +174,7 @@ Real benchmark, real LLM, nothing simulated: LongMemEval's 72 knowledge-update q
 | Extracted facts + keep newest fact per key (rule) | 45.8% | 55.6% | 13.9% |
 | Extracted facts + **ReMem 0.2** | 45.8% | 58.3% | 12.5% |
 
-- **Pre-registered 470-question LongMemEval retrieval study (`all-MiniLM-L6-v2`):** ReMem scored **72.55%** `turn_recall@5` vs **70.64%** for plain cosine search (**+1.91 pp**, 95% CI **+0.43 to +3.40**, McNemar $p = 0.0225$) and **34.68%** for recency-first `newest_fact` (**+37.87 pp**); `newest_evidence@5` improved **+2.55 pp** (12–0 wins, $p = 0.0005$). Because single-shot raw-turn gains are modest (~2 pp) and the 470-question LLM QA + Mem0 run is still pending, claims remain narrowed to these verified regimes. [Protocol](docs/MAIN_CLAIM_PROTOCOL.md) · [Results](docs/MAIN_CLAIM_RESULTS.md)
+- **470-question LongMemEval retrieval study (`all-MiniLM-L6-v2`):** ReMem scored **72.55%** `turn_recall@5` vs **70.64%** for plain cosine search (**+1.91 pp**, 95% CI **+0.43 to +3.40**, McNemar $p = 0.0225$) and **34.68%** for recency-first `newest_fact` (**+37.87 pp**); `newest_evidence@5` improved **+2.55 pp** (12–0 wins, $p = 0.0005$). Because single-shot raw-turn gains are modest (~2 pp) and the 470-question LLM QA + Mem0 run is still pending, claims remain narrowed to these verified regimes. [Protocol](docs/MAIN_CLAIM_PROTOCOL.md) · [Results](docs/MAIN_CLAIM_RESULTS.md)
 - **LongMemEval source-checked rerun (72 questions):** source-checked ReMem scored **69.4%** vs **62.5%** for raw cosine (+6.9 pp, 95% CI −5.6 to +18.1) and **45.8%** for newest-per-key (+23.6 pp, 95% CI +11.1 to +36.1). [Supersession evaluation](docs/SUPERSESSION_EVALUATION.md)
 - **LoCoMo feedback ablation (80 held-out questions):** compares plain search with ReMem feedback off/on under shared token budgets. [Protocol and results](docs/FEEDBACK_ABLATION.md)
 - **Controlled support-routing workflow (20 unseen seeds):** feedback improved held-out routing from **73.85%** to **95.63%** under explicit task outcomes with a deterministic reader. [Workflow, costs, and limits](docs/WORKFLOW_ASSISTANT.md)
@@ -190,11 +192,11 @@ See [`docs/EVALUATION.md`](docs/EVALUATION.md) for the complete methodology, ret
 
 | Guide | What it covers |
 |---|---|
-| [Technical architecture](docs/ARCHITECTURE.md) | Utility model, credit assignment, adaptive retention, contradiction/staleness, cost-aware knapsack, module map |
+| [Technical architecture](docs/ARCHITECTURE.md) | Utility model, credit assignment, adaptive retention, contradiction/staleness, knapsack, SQLite storage & tradeoffs |
 | [Storage & speed benchmarks](docs/BENCHMARKS.md) | SQLite WAL add/search/startup latency and disk footprint at 1K, 10K, and 100K memories |
 | [Integrations & tools](docs/INTEGRATIONS.md) | Embeddings, FAISS/Chroma, LLM extraction, LangChain retriever, MCP config, dashboard, CLI inspector, reproduction |
 | [Evaluation & failure analysis](docs/EVALUATION.md) | Full LongMemEval & LoCoMo methodology, tables, limitations, failure analysis, and future work |
-| [Main-claim protocol & 470-Q results](docs/MAIN_CLAIM_RESULTS.md) | Pre-registered 470-question LongMemEval protocol, paired CIs, McNemar tests, and Mem0 QA harness |
+| [Main-claim protocol & 470-Q results](docs/MAIN_CLAIM_RESULTS.md) | Documented 470-question LongMemEval evaluation protocol, paired CIs, McNemar tests, and Mem0 QA harness |
 | [Supersession evaluation](docs/SUPERSESSION_EVALUATION.md) | 72-question source-checked rerun, MemoryAgentBench transfer check, temporal/multi-session retrieval, traces |
 | [Feedback ablation](docs/FEEDBACK_ABLATION.md) | LoCoMo outcome-feedback protocol, paired intervals, and representative cases |
 | [Support-routing workflow](docs/WORKFLOW_ASSISTANT.md) | Multi-session workflow benchmark, leave-one-out replay, latency, and token budgets |

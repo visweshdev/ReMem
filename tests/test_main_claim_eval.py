@@ -1,4 +1,4 @@
-"""Unit tests for the pre-registered main-claim evaluation harness."""
+"""Unit tests for the main-claim evaluation harness."""
 
 from __future__ import annotations
 

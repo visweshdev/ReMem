@@ -32,7 +32,8 @@ candidates, and `ReMemSystem` filters and reranks them.
 |---|---|
 | `remem/types.py` | `MemState`, `Candidate`, `Context`, `AgentTrace`, `Outcome`, `MemoryRecord` |
 | `remem/config.py` | dataclass configs (JSON/YAML) |
-| `remem/ledger.py` | sidecar store, statistics, lifecycle events, JSON persistence |
+| `remem/ledger.py` | sidecar store, statistics, lifecycle events, JSON export/import |
+| `remem/storage.py` | SQLite WAL persistence (`remem.db`), durable `pending_searches`, and legacy JSON migration |
 | `remem/features.py` | feature groups: static, history, outcome, contradiction |
 | `remem/utility.py` | transparent heuristic; L2 logistic regression (numpy Newton) |
 | `remem/attribution.py` | presence / signals / signals + leave-one-out (all or ambiguous-only) |
@@ -42,11 +43,13 @@ candidates, and `ReMemSystem` filters and reranks them.
 | `remem/system.py` | `ReMemSystem.ingest / retrieve / observe`; guard, exploration |
 | `remem/backends/` | `Backend` protocol and the flat-vector backend |
 | `remem/llm.py` | OpenAI-compatible embeddings |
+| `remem/api.py` | high-level persistent `ReMem` API (`add`, `search`, `feedback`, `inspect`, `add_conversation`) |
 | `remem/viz/ledger_cli.py` | developer inspector |
 
-The high-level API resolves checks before writing a fact to the backend or ledger. Each appended fact records any confirmed
-older and newer fact IDs. On reopen, ReMem restores the latest ledger snapshot and replays later facts using the recorded
-decisions. Saved confirmations therefore survive an unavailable checker or a snapshot that predates the append.
+The high-level API resolves checks before writing a fact to the backend or ledger. Each stored fact records any confirmed
+older and newer fact IDs in SQLite (`remem.db`; or `facts.jsonl` + `ledger.json` in legacy JSON stores). On reopen, ReMem
+loads saved state and replays any unpersisted tail facts using the recorded decisions. Saved confirmations therefore survive
+an unavailable checker or an older snapshot.
 
 ## 3. Utility target and labels
 

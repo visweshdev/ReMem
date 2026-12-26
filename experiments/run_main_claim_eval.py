@@ -1,4 +1,4 @@
-"""Pre-registered multi-hundred-question evaluation harness for ReMem's main claim.
+"""Multi-hundred-question evaluation harness for ReMem's main claim.
 
 Protocol: docs/MAIN_CLAIM_PROTOCOL.md
 
@@ -472,7 +472,7 @@ def evaluate_qa(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Pre-registered scaled LongMemEval evaluation for ReMem's main claim.")
+    ap = argparse.ArgumentParser(description="Scaled LongMemEval evaluation for ReMem's main claim.")
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--mode", choices=["retrieval", "qa"], default="retrieval")
     ap.add_argument("--embedder", choices=["st", "hash"], default="st")

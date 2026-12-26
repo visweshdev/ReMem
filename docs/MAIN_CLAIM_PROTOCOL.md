@@ -1,6 +1,6 @@
-# Pre-Registered Evaluation Protocol: Proving ReMem's Main Claim
+# Evaluation Protocol: Testing ReMem's Main Claim
 
-**Status:** Pre-registered before running the scaled multi-hundred-question comparison.
+**Status:** Documented evaluation protocol (committed alongside the 470-question retrieval results in [`docs/MAIN_CLAIM_RESULTS.md`](MAIN_CLAIM_RESULTS.md); end-to-end QA + Mem0 run pending).
 **Date:** 2026-12-25
 **Script:** [`experiments/run_main_claim_eval.py`](../experiments/run_main_claim_eval.py)
 
@@ -59,7 +59,7 @@ For every pair of systems $(A, B)$:
 - **95% paired bootstrap confidence interval** (10,000 resamples, fixed seed `20261225`)
 - **Exact two-sided McNemar $p$-value** on discordant pairs $(n_{10}, n_{01})$
 
-## 5. Pre-Committed Decision Rule (Publish Either Way)
+## 5. Decision Rule (Publish Either Way)
 
 Results are published in [`docs/MAIN_CLAIM_RESULTS.md`](MAIN_CLAIM_RESULTS.md) regardless of outcome:
 

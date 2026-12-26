@@ -19,7 +19,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
   recommended in the README Quickstart.
 - CI `mypy` type checking and `pytest-cov` coverage reporting (80% minimum threshold) in `.github/workflows/tests.yml`,
   plus PyPI Trusted Publishing job in `.github/workflows/release.yml`.
-- Pre-registered 470-question evaluation protocol (`docs/MAIN_CLAIM_PROTOCOL.md`) and scaled comparison harness
+- Documented 470-question evaluation protocol (`docs/MAIN_CLAIM_PROTOCOL.md`) and scaled comparison harness
   (`experiments/run_main_claim_eval.py`) comparing plain search, newest-fact, ReMem, and Mem0 with paired bootstrap
   95% CIs and exact McNemar p-values.
 

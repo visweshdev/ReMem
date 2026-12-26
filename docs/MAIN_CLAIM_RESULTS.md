@@ -1,6 +1,6 @@
 # Main-Claim Evaluation Results (470 LongMemEval Questions)
 
-**Pre-registered protocol:** [`docs/MAIN_CLAIM_PROTOCOL.md`](MAIN_CLAIM_PROTOCOL.md)
+**Evaluation protocol:** [`docs/MAIN_CLAIM_PROTOCOL.md`](MAIN_CLAIM_PROTOCOL.md)
 **Raw output:** [`results/main_claim_retrieval/main_claim_retrieval.json`](../results/main_claim_retrieval/main_claim_retrieval.json)
 **Date:** 2026-12-25
 **Embedder:** `sentence-transformers/all-MiniLM-L6-v2`
@@ -38,7 +38,7 @@
 
 On `knowledge-update` (`n = 72`), `newest_evidence@5` increased from **55.56%** (`plain_search`) to **62.50%** (`remem`), while `stale_only@5` dropped from **27.78%** to **25.00%**.
 
-## 2. Decision Under the Pre-Registered Rule (Honest Scope & Narrowed Claim)
+## 2. Decision Under the Documented Rule (Honest Scope & Narrowed Claim)
 
 Following Section 5 of [`docs/MAIN_CLAIM_PROTOCOL.md`](MAIN_CLAIM_PROTOCOL.md):
 
@@ -54,7 +54,7 @@ Following Section 5 of [`docs/MAIN_CLAIM_PROTOCOL.md`](MAIN_CLAIM_PROTOCOL.md):
 
 ## 3. Running the Full 470-Question QA + Mem0 Comparison
 
-Install `mem0ai` (`pip install mem0ai`), ensure Ollama (or an OpenAI-compatible server) is running, and execute the pre-registered QA command:
+Install `mem0ai` (`pip install mem0ai`), ensure Ollama (or an OpenAI-compatible server) is running, and execute the documented QA command:
 
 ```bash
 python experiments/run_main_claim_eval.py \
