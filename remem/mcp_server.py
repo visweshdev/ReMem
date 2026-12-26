@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from remem.api import ReMem
+from remem.embedders import embedder_from_env
 
 _lock = threading.RLock()
 _mem: ReMem | None = None
@@ -49,19 +50,8 @@ def get_memory() -> ReMem:
     with _lock:
         if _mem is None:
             path = Path(os.environ.get("REMEM_PATH", "~/.remem/default")).expanduser()
-            _mem = ReMem(path, embedder=_make_embedder())
+            _mem = ReMem(path, embedder=embedder_from_env())
         return _mem
-
-
-def _make_embedder():
-    kind = os.environ.get("REMEM_EMBEDDER", "").strip().lower()
-    if kind in ("st", "sentence-transformers", "sentence_transformers"):
-        from remem.embedders import SentenceTransformerEmbedder
-        return SentenceTransformerEmbedder(os.environ.get("REMEM_ST_MODEL", "all-MiniLM-L6-v2"))
-    if kind == "hash":
-        from remem.offline import ConceptHashEmbedder
-        return ConceptHashEmbedder(dim=256)
-    return None
 
 
 # ── tool implementations (plain functions so they can be unit-tested without an MCP client) ──

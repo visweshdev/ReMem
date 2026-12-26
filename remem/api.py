@@ -30,7 +30,7 @@ import time
 import uuid
 import warnings
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from functools import partial
 from pathlib import Path
@@ -285,12 +285,7 @@ class ReMem:
                 self._synced_fact_seq = max(self._synced_fact_seq, seq)
                 new_rev = db_rev + 1
                 if self.autosave:
-                    dirty_ids, new_events = self.system.ledger.drain_dirty()
-                    dirty_recs = [self.system.ledger.records[i] for i in dirty_ids if i in self.system.ledger.records]
-                    self._store.upsert_states(dirty_recs, updated_rev=new_rev)
-                    self._store.append_events(new_events)
-                    self._store.set_meta("ledger_step", str(self.system.ledger.step))
-                    self._store.set_schema_state(self.system.detector.schema_state())
+                    self._flush_dirty_locked(new_rev, save_schema=True)
                 self._store.set_meta("revision", str(new_rev))
                 self._synced_revision = new_rev
             return fid
@@ -352,10 +347,7 @@ class ReMem:
                     return SearchResult(search_id="", query=query)
                 ctx = self._run_retrieve(query, pool_size=pool_size, top_k=top_k, budget_tokens=budget_tokens,
                                          task=task, as_of=as_of, now=now_val)
-                sid = uuid.uuid4().hex[:12]
-                self._pending[sid] = ctx
-                if len(self._pending) > 1000:
-                    self._pending.pop(next(iter(self._pending)))
+                sid = self._record_pending(ctx)
                 self._maybe_save_legacy()
                 return SearchResult(sid, query, [self._as_hit(s) for s in ctx.selected], ctx.tokens_used)
 
@@ -369,10 +361,7 @@ class ReMem:
             if not self.autosave:
                 ctx = self._run_retrieve_with_pool(query, pool, ms, top_k=top_k, budget_tokens=budget_tokens,
                                                    pool_size=pool_size, task=task, as_of=as_of, now=now_val)
-                sid = uuid.uuid4().hex[:12]
-                self._pending[sid] = ctx
-                if len(self._pending) > 1000:
-                    self._pending.pop(next(iter(self._pending)))
+                sid = self._record_pending(ctx)
                 return SearchResult(sid, query, [self._as_hit(s) for s in ctx.selected], ctx.tokens_used)
 
             with self._store.write_transaction():
@@ -387,21 +376,21 @@ class ReMem:
                 self.system.ledger.clear_dirty()
                 ctx = self._run_retrieve_with_pool(query, pool, ms, top_k=top_k, budget_tokens=budget_tokens,
                                                    pool_size=pool_size, task=task, as_of=as_of, now=now_val)
-                sid = uuid.uuid4().hex[:12]
-                self._pending[sid] = ctx
-                if len(self._pending) > 1000:
-                    self._pending.pop(next(iter(self._pending)))
+                sid = self._record_pending(ctx)
 
-                dirty_ids, new_events = self.system.ledger.drain_dirty()
-                dirty_recs = [self.system.ledger.records[i] for i in dirty_ids if i in self.system.ledger.records]
                 new_rev = db_rev + 1
-                self._store.upsert_states(dirty_recs, updated_rev=new_rev)
-                self._store.append_events(new_events)
+                self._flush_dirty_locked(new_rev)
                 self._store.save_pending_search(sid, ctx)
-                self._store.set_meta("ledger_step", str(self.system.ledger.step))
                 self._store.set_meta("revision", str(new_rev))
                 self._synced_revision = new_rev
             return SearchResult(sid, query, [self._as_hit(s) for s in ctx.selected], ctx.tokens_used)
+
+    def _record_pending(self, ctx: Context) -> str:
+        sid = uuid.uuid4().hex[:12]
+        self._pending[sid] = ctx
+        if len(self._pending) > 1000:
+            self._pending.pop(next(iter(self._pending)))
+        return sid
 
     def _run_retrieve(self, query: str, *, pool_size: int, top_k: int, budget_tokens: int | None,
                       task: str, as_of: float | None, now: float) -> Context:
@@ -480,13 +469,8 @@ class ReMem:
                 self._pending.pop(search_id, None)
                 self._store.delete_pending_search(search_id)
 
-                dirty_ids, new_events = self.system.ledger.drain_dirty()
-                dirty_recs = [self.system.ledger.records[i] for i in dirty_ids if i in self.system.ledger.records]
                 new_rev = db_rev + 1
-                self._store.upsert_states(dirty_recs, updated_rev=new_rev)
-                self._store.append_events(new_events)
-                self._store.set_meta("ledger_step", str(self.system.ledger.step))
-                self._store.set_schema_state(self.system.detector.schema_state())
+                self._flush_dirty_locked(new_rev, save_schema=True)
                 self._store.set_meta("revision", str(new_rev))
                 self._synced_revision = new_rev
             return {fid: round(a.credit, 3) for fid, a in atts.items()}
@@ -561,18 +545,23 @@ class ReMem:
             with self._store.write_transaction():
                 db_rev = self._store.get_revision()
                 new_rev = db_rev + 1
-                dirty_ids, new_events = self.system.ledger.drain_dirty()
-                dirty_recs = [self.system.ledger.records[i] for i in dirty_ids if i in self.system.ledger.records]
-                self._store.upsert_states(dirty_recs, updated_rev=new_rev)
-                self._store.append_events(new_events)
+                self._flush_dirty_locked(new_rev, save_schema=True)
                 for sid, ctx in self._pending.items():
                     self._store.save_pending_search(sid, ctx)
                 self._store.set_config(self.config)
-                self._store.set_schema_state(self.system.detector.schema_state())
-                self._store.set_meta("ledger_step", str(self.system.ledger.step))
                 self._store.set_meta("embedder_key", self._emb_key)
                 self._store.set_meta("revision", str(new_rev))
                 self._synced_revision = new_rev
+
+    def _flush_dirty_locked(self, new_rev: int, *, save_schema: bool = False) -> None:
+        assert self._store is not None
+        dirty_ids, new_events = self.system.ledger.drain_dirty()
+        dirty_recs = [self.system.ledger.records[i] for i in dirty_ids if i in self.system.ledger.records]
+        self._store.upsert_states(dirty_recs, updated_rev=new_rev)
+        self._store.append_events(new_events)
+        self._store.set_meta("ledger_step", str(self.system.ledger.step))
+        if save_schema:
+            self._store.set_schema_state(self.system.detector.schema_state())
 
     def _maybe_save_legacy(self) -> None:
         if self.autosave and self._legacy_json:
@@ -585,13 +574,12 @@ class ReMem:
         if db_rev > self._synced_revision:
             self._sync_from_db_locked()
 
-    def _sync_from_db_locked(self) -> None:
-        """Incrementally pull facts and modified memory_state rows committed by other processes."""
+    def _apply_sqlite_delta(self, *, initial: bool) -> tuple[int, Sequence[StoredFact]]:
         assert self._store is not None
         db_rev = self._store.get_revision()
-        new_fact_rows = self._store.load_facts_since(self._synced_fact_seq)
-        changed_states = self._store.load_states_since(self._synced_revision)
-        states_by_id = {rec.fact_id: rec for rec in changed_states}
+        fact_rows = self._store.load_facts_since(0 if initial else self._synced_fact_seq)
+        state_rows = self._store.load_states_since(-1 if initial else self._synced_revision)
+        states_by_id = {rec.fact_id: rec for rec in state_rows}
 
         live = self.system.ledger
         det = self.system.detector
@@ -600,9 +588,9 @@ class ReMem:
         fallback_facts: list[StoredFact] = []
         tail_facts: list[StoredFact] = []
 
-        for seq, fact, vec, stored_key in new_fact_rows:
+        for seq, fact, vec, stored_key in fact_rows:
             self._synced_fact_seq = max(self._synced_fact_seq, seq)
-            if fact.fact_id in self._facts:
+            if not initial and fact.fact_id in self._facts:
                 continue
             self._facts[fact.fact_id] = fact
             if fact.fact_id in states_by_id or fact.fact_id in live.records:
@@ -619,83 +607,43 @@ class ReMem:
         if fallback_facts:
             self.backend.ingest(fallback_facts)
 
-        for rec in changed_states:
+        for rec in state_rows:
+            if initial and rec.fact_id not in self._facts:
+                continue
             live.records[rec.fact_id] = rec
             det.index_record(rec)
             if rec.superseded_by:
                 for attr in rec.attribute_keys:
                     det.volatile_attrs.add(attr.lower())
-            self._events_loaded.discard(rec.fact_id)
+            if not initial:
+                self._events_loaded.discard(rec.fact_id)
 
-        if changed_states or new_fact_rows:
+        if initial or state_rows or fact_rows:
             live.mark_df_stale()
 
-        db_step = self._store.get_ledger_step()
-        live.step = max(live.step, db_step)
+        live.step = max(live.step, self._store.get_ledger_step())
         self._task_counter = max(self._task_counter, live.step)
         saved_schema = self._store.get_schema_state()
         if saved_schema is not None:
             det.load_schema_state(saved_schema)
+        return db_rev, tail_facts
 
+    def _sync_from_db_locked(self) -> None:
+        """Incrementally pull facts and modified memory_state rows committed by other processes."""
+        db_rev, tail_facts = self._apply_sqlite_delta(initial=False)
         for fact in tail_facts:
             self._ingest(fact, replay=True)
-
         self._synced_revision = db_rev
 
     def _load_sqlite(self) -> None:
         assert self._store is not None
-        db_rev = self._store.get_revision()
-        fact_rows = self._store.load_facts_since(0)
-        state_rows = self._store.load_states_since(-1)
-        states_by_id = {rec.fact_id: rec for rec in state_rows}
-
-        live = self.system.ledger
-        det = self.system.detector
-
-        fast_facts: list[StoredFact] = []
-        fast_vecs: list[np.ndarray] = []
-        fallback_facts: list[StoredFact] = []
-        tail_facts: list[StoredFact] = []
-
-        for seq, fact, vec, stored_key in fact_rows:
-            self._synced_fact_seq = max(self._synced_fact_seq, seq)
-            self._facts[fact.fact_id] = fact
-            if fact.fact_id in states_by_id:
-                if vec is not None and stored_key == self._emb_key and hasattr(self.backend, "ingest_with_vectors"):
-                    fast_facts.append(fact)
-                    fast_vecs.append(vec)
-                else:
-                    fallback_facts.append(fact)
-            else:
-                tail_facts.append(fact)
-
-        if fast_facts:
-            self.backend.ingest_with_vectors(fast_facts, np.vstack(fast_vecs))
-        if fallback_facts:
-            self.backend.ingest(fallback_facts)
-
-        for rec in state_rows:
-            if rec.fact_id in self._facts:
-                live.records[rec.fact_id] = rec
-                det.index_record(rec)
-                if rec.superseded_by:
-                    for attr in rec.attribute_keys:
-                        det.volatile_attrs.add(attr.lower())
-
-        live.step = max(live.step, self._store.get_ledger_step())
-        self._task_counter = live.step
-        live.mark_df_stale()
-        saved_schema = self._store.get_schema_state()
-        if saved_schema is not None:
-            det.load_schema_state(saved_schema)
-
-        live.clear_dirty()
+        db_rev, tail_facts = self._apply_sqlite_delta(initial=True)
+        self.system.ledger.clear_dirty()
         for fact in tail_facts:
             self._ingest(fact, replay=True)
 
         # Persist initial config or replayed tail rows (if any) without touching unmodified rows
-        has_config = self._store.get_config() is not None
-        if tail_facts or not has_config:
+        if tail_facts or self._store.get_config() is None:
             self.save()
         else:
             self._synced_revision = db_rev

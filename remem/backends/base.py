@@ -32,6 +32,13 @@ class StoredFact:
     def tokens(self) -> int:
         return count_tokens(self.text)
 
+    def to_candidate(self, sim: float, rank: int, source: str) -> Candidate:
+        return Candidate(
+            fact_id=self.fact_id, text=self.text, tokens=self.tokens, time=self.time,
+            sim=float(sim), base_rank=rank, confidence=self.confidence,
+            entities=self.entities, attribute_keys=self.attribute_keys, source=source,
+        )
+
 
 class Backend(Protocol):
     name: str

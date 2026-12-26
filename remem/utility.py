@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from remem.features import ALL_FEATURES, FEATURE_INDEX, names_for_groups
+from remem.features import ALL_FEATURES, FEATURE_INDEX, GROUPS, names_for_groups
 
 
 def _sigmoid(x):
@@ -61,6 +61,7 @@ class HeuristicUtility:
 
     def __init__(self, feature_groups: tuple[str, ...], explore_c: float = 0.0, rank_weight: float = 0.0) -> None:
         self.names = names_for_groups(feature_groups)
+        self._has_outcome = any(n in GROUPS["outcome"] for n in self.names)
         self.explore_c = explore_c
         self.weights = dict(HEURISTIC_WEIGHTS)
         self.weights["rank_inv"] = rank_weight
@@ -75,17 +76,12 @@ class HeuristicUtility:
             v = feats[FEATURE_INDEX[n]] - HEURISTIC_CENTERS.get(n, 0.0)
             comps[n] = w * v
             total += comps[n]
-        bonus = self.explore_c * feats[FEATURE_INDEX["post_std"]] if "outcome" in _groups_of(self.names) else 0.0
+        bonus = self.explore_c * feats[FEATURE_INDEX["post_std"]] if self._has_outcome else 0.0
         if bonus:
             comps["explore"] = bonus
         total += bonus
         prob = float(_sigmoid(HEURISTIC_PROB_SLOPE * (total - HEURISTIC_PROB_CENTER)))
         return total, prob, comps
-
-
-def _groups_of(names: tuple[str, ...]) -> set[str]:
-    from remem.features import GROUPS
-    return {g for g, ns in GROUPS.items() if any(n in names for n in ns)}
 
 
 # ── learned model ───────────────────────────────────────────────────────────────

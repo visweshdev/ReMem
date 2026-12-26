@@ -95,19 +95,5 @@ class VectorBackend:
             else:
                 picked = strict
             order = sorted(picked, key=lambda i: (-float(sims[i]), facts[i].fact_id))[:k]
-        out = [
-            Candidate(
-                fact_id=facts[i].fact_id,
-                text=facts[i].text,
-                tokens=facts[i].tokens,
-                time=facts[i].time,
-                sim=float(sims[i]),
-                base_rank=r,
-                confidence=facts[i].confidence,
-                entities=facts[i].entities,
-                attribute_keys=facts[i].attribute_keys,
-                source=self.name,
-            )
-            for r, i in enumerate(order)
-        ]
+        out = [facts[i].to_candidate(float(sims[i]), r, self.name) for r, i in enumerate(order)]
         return out, (time.perf_counter() - t0) * 1000.0

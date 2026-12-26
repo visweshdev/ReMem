@@ -18,6 +18,7 @@ import sqlite3
 import time
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -156,33 +157,7 @@ def _decode_vec(blob: bytes | None) -> np.ndarray | None:
 
 
 def _serialize_selected(selected: list[ScoredCandidate]) -> str:
-    rows = []
-    for sc in selected:
-        c = sc.cand
-        rows.append({
-            "cand": {
-                "fact_id": c.fact_id,
-                "text": c.text,
-                "tokens": c.tokens,
-                "time": c.time,
-                "sim": c.sim,
-                "base_rank": c.base_rank,
-                "confidence": c.confidence,
-                "entities": list(c.entities),
-                "attribute_keys": list(c.attribute_keys),
-                "source": c.source,
-                "meta": c.meta,
-            },
-            "utility": sc.utility,
-            "prob": sc.prob,
-            "components": sc.components,
-            "state": sc.state,
-            "text": sc.text,
-            "tokens": sc.tokens,
-            "features": sc.features,
-            "reason": sc.reason,
-        })
-    return json.dumps(rows)
+    return json.dumps([asdict(sc) for sc in selected])
 
 
 def _deserialize_selected(raw: str) -> list[ScoredCandidate]:
@@ -311,63 +286,37 @@ def _fact_from_row(row: tuple[Any, ...]) -> tuple[int, StoredFact, bytes | None,
     return int(row[0]), fact, row[13], row[14]
 
 
-_UPSERT_STATE_SQL = """
-INSERT INTO memory_state (
-    fact_id, text, original_text, tokens, original_tokens, created_step, time,
-    confidence, entities, attribute_keys, semantic_role, update_policy, state,
-    valid_from, valid_to, superseded_by, supersedes, contradictions, n_pooled,
-    n_retrieved, n_credited, n_wasted, n_blamed, n_success_ctx, n_fail_ctx,
-    last_retrieved_step, last_credit_step, last_updated_step, classes,
-    last_reason, last_utility, updated_rev
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(fact_id) DO UPDATE SET
-    text=excluded.text,
-    original_text=excluded.original_text,
-    tokens=excluded.tokens,
-    original_tokens=excluded.original_tokens,
-    created_step=excluded.created_step,
-    time=excluded.time,
-    confidence=excluded.confidence,
-    entities=excluded.entities,
-    attribute_keys=excluded.attribute_keys,
-    semantic_role=excluded.semantic_role,
-    update_policy=excluded.update_policy,
-    state=excluded.state,
-    valid_from=excluded.valid_from,
-    valid_to=excluded.valid_to,
-    superseded_by=excluded.superseded_by,
-    supersedes=excluded.supersedes,
-    contradictions=excluded.contradictions,
-    n_pooled=excluded.n_pooled,
-    n_retrieved=excluded.n_retrieved,
-    n_credited=excluded.n_credited,
-    n_wasted=excluded.n_wasted,
-    n_blamed=excluded.n_blamed,
-    n_success_ctx=excluded.n_success_ctx,
-    n_fail_ctx=excluded.n_fail_ctx,
-    last_retrieved_step=excluded.last_retrieved_step,
-    last_credit_step=excluded.last_credit_step,
-    last_updated_step=excluded.last_updated_step,
-    classes=excluded.classes,
-    last_reason=excluded.last_reason,
-    last_utility=excluded.last_utility,
-    updated_rev=excluded.updated_rev
-"""
+_STATE_COLS = (
+    "fact_id", "text", "original_text", "tokens", "original_tokens", "created_step", "time",
+    "confidence", "entities", "attribute_keys", "semantic_role", "update_policy", "state",
+    "valid_from", "valid_to", "superseded_by", "supersedes", "contradictions", "n_pooled",
+    "n_retrieved", "n_credited", "n_wasted", "n_blamed", "n_success_ctx", "n_fail_ctx",
+    "last_retrieved_step", "last_credit_step", "last_updated_step", "classes",
+    "last_reason", "last_utility",
+)
+_SELECT_STATE_COLS = ", ".join(_STATE_COLS)
+_UPSERT_COLS = (*_STATE_COLS, "updated_rev")
+_UPSERT_STATE_SQL = (
+    f"INSERT INTO memory_state ({', '.join(_UPSERT_COLS)}) "
+    f"VALUES ({', '.join('?' for _ in _UPSERT_COLS)}) "
+    f"ON CONFLICT(fact_id) DO UPDATE SET "
+    + ", ".join(f"{col}=excluded.{col}" for col in _UPSERT_COLS[1:])
+)
 
-_SELECT_STATE_COLS = """
-    fact_id, text, original_text, tokens, original_tokens, created_step, time,
-    confidence, entities, attribute_keys, semantic_role, update_policy, state,
-    valid_from, valid_to, superseded_by, supersedes, contradictions, n_pooled,
-    n_retrieved, n_credited, n_wasted, n_blamed, n_success_ctx, n_fail_ctx,
-    last_retrieved_step, last_credit_step, last_updated_step, classes,
-    last_reason, last_utility
-"""
+_SELECT_FACT_COLS = (
+    "seq, fact_id, text, time, entities, attribute_keys, confidence, origin, "
+    "session_id, semantic_role, update_policy, source, confirmed_updates, "
+    "embedding, embedder_key"
+)
 
-_SELECT_FACT_COLS = """
-    seq, fact_id, text, time, entities, attribute_keys, confidence, origin,
-    session_id, semantic_role, update_policy, source, confirmed_updates,
-    embedding, embedder_key
-"""
+
+def _event_from_row(step: Any, kind: Any, detail: Any, util: Any) -> LifecycleEvent:
+    return LifecycleEvent(int(step), str(kind), str(detail), None if util is None else float(util))
+
+
+def _trim_events(events: list[LifecycleEvent], limit: int) -> list[LifecycleEvent]:
+    """Keep CREATED plus the latest events, matching MemoryLedger semantics."""
+    return [events[0]] + events[-(limit - 1) :] if len(events) > limit else events
 
 
 class SQLiteStore:
@@ -560,10 +509,8 @@ class SQLiteStore:
             "SELECT step, kind, detail, utility FROM events WHERE fact_id = ? ORDER BY id ASC",
             (fact_id,),
         ).fetchall()
-        if limit is not None and len(rows) > limit:
-            # Keep CREATED plus latest events, matching MemoryLedger semantics
-            rows = [rows[0]] + rows[-(limit - 1) :]
-        return [LifecycleEvent(int(r[0]), str(r[1]), str(r[2]), None if r[3] is None else float(r[3])) for r in rows]
+        events = [_event_from_row(*r) for r in rows]
+        return _trim_events(events, limit) if limit is not None else events
 
     def load_all_events(self) -> dict[str, list[LifecycleEvent]]:
         rows = self._exec_retry(
@@ -571,12 +518,8 @@ class SQLiteStore:
         ).fetchall()
         grouped: dict[str, list[LifecycleEvent]] = {}
         for fid, step, kind, detail, util in rows:
-            lst = grouped.setdefault(str(fid), [])
-            lst.append(LifecycleEvent(int(step), str(kind), str(detail), None if util is None else float(util)))
-        for fid, lst in grouped.items():
-            if len(lst) > MAX_EVENTS:
-                grouped[fid] = [lst[0]] + lst[-(MAX_EVENTS - 1) :]
-        return grouped
+            grouped.setdefault(str(fid), []).append(_event_from_row(step, kind, detail, util))
+        return {fid: _trim_events(lst, MAX_EVENTS) for fid, lst in grouped.items()}
 
     # ── pending_searches ───────────────────────────────────────────────────────
     def save_pending_search(self, search_id: str, ctx: Context) -> None:
@@ -662,17 +605,16 @@ class SQLiteStore:
 def load_ledger_from_path(path: str | Path) -> MemoryLedger:
     """Load a MemoryLedger from either a store directory (SQLite or JSON), a `.db` file, or a `ledger.json`."""
     p = Path(path).expanduser()
+    db_path: Path | None = None
     if p.is_dir():
-        db = p / DB_FILENAME
-        if db.exists():
-            store = SQLiteStore(db)
-            try:
-                return store.load_ledger()
-            finally:
-                store.close()
-        return MemoryLedger.load(p / "ledger.json")
-    if p.suffix == ".db" or p.name == DB_FILENAME:
-        store = SQLiteStore(p)
+        if (p / DB_FILENAME).exists():
+            db_path = p / DB_FILENAME
+        else:
+            return MemoryLedger.load(p / "ledger.json")
+    elif p.suffix == ".db" or p.name == DB_FILENAME:
+        db_path = p
+    if db_path is not None:
+        store = SQLiteStore(db_path)
         try:
             return store.load_ledger()
         finally:

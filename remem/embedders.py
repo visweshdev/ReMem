@@ -8,6 +8,20 @@ returning L2-normalised lists of floats.
 
 from __future__ import annotations
 
+import os
+from typing import Any
+
+
+def embedder_from_env() -> Any:
+    """Build an embedder from `REMEM_EMBEDDER` (`sentence-transformers`/`st` or `hash`), or None for default."""
+    kind = os.environ.get("REMEM_EMBEDDER", "").strip().lower()
+    if kind in ("st", "sentence-transformers", "sentence_transformers"):
+        return SentenceTransformerEmbedder(os.environ.get("REMEM_ST_MODEL", "all-MiniLM-L6-v2"))
+    if kind == "hash":
+        from remem.offline import ConceptHashEmbedder
+        return ConceptHashEmbedder(dim=256)
+    return None
+
 
 class SentenceTransformerEmbedder:
     def __init__(self, model: str = "all-MiniLM-L6-v2", device: str | None = None) -> None:

@@ -20,11 +20,6 @@ from remem.backends.base import EmbeddingStore, StoredFact
 from remem.types import Candidate
 
 
-def _candidate(f: StoredFact, sim: float, rank: int, source: str) -> Candidate:
-    return Candidate(fact_id=f.fact_id, text=f.text, tokens=f.tokens, time=f.time, sim=float(sim), base_rank=rank,
-                     confidence=f.confidence, entities=f.entities, attribute_keys=f.attribute_keys, source=source)
-
-
 class FaissBackend:
     name = "faiss"
 
@@ -52,7 +47,7 @@ class FaissBackend:
             return [], 0.0
         q = np.asarray([self.embedder.embed_one(query)], dtype=np.float32)
         sims, idx = self.index.search(q, min(k, len(self.facts)))
-        out = [_candidate(self.facts[i], s, r, self.name) for r, (s, i) in enumerate(zip(sims[0], idx[0])) if i >= 0]
+        out = [self.facts[i].to_candidate(s, r, self.name) for r, (s, i) in enumerate(zip(sims[0], idx[0])) if i >= 0]
         return out, (time.perf_counter() - t0) * 1000.0
 
 
@@ -148,5 +143,5 @@ class ChromaBackend:
         for r, fid in enumerate(res["ids"][0]):
             f = self.facts[fid]
             v = self.store.vecs[fid]
-            out.append(_candidate(f, sum(a * b for a, b in zip(q, v)), r, self.name))
+            out.append(f.to_candidate(sum(a * b for a, b in zip(q, v)), r, self.name))
         return out, (time.perf_counter() - t0) * 1000.0

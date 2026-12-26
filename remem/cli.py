@@ -24,20 +24,10 @@ from pathlib import Path
 DEFAULT_STORE = "~/.remem/cli"
 
 
-def _make_cli_embedder():
-    kind = os.environ.get("REMEM_EMBEDDER", "").strip().lower()
-    if kind in ("st", "sentence-transformers", "sentence_transformers"):
-        from remem.embedders import SentenceTransformerEmbedder
-        return SentenceTransformerEmbedder(os.environ.get("REMEM_ST_MODEL", "all-MiniLM-L6-v2"))
-    if kind == "hash":
-        from remem.offline import ConceptHashEmbedder
-        return ConceptHashEmbedder(dim=256)
-    return None
-
-
 def _memory(store: str):
     from remem.api import ReMem
-    return ReMem(Path(store).expanduser(), embedder=_make_cli_embedder())
+    from remem.embedders import embedder_from_env
+    return ReMem(Path(store).expanduser(), embedder=embedder_from_env())
 
 
 def _print_hits(res, out) -> None:
@@ -184,10 +174,11 @@ def main(argv: list[str] | None = None) -> int:
         from remem.viz.dashboard import main as dash_main
         return dash_main([str(Path(a.store).expanduser()), "-o", a.out]) or 0
     if a.cmd == "migrate":
+        from remem.embedders import embedder_from_env
         from remem.storage import migrate_store
         target = Path(a.path if a.path is not None else a.store).expanduser()
         try:
-            info = migrate_store(target, backup_dir=a.backup_dir, embedder=_make_cli_embedder())
+            info = migrate_store(target, backup_dir=a.backup_dir, embedder=embedder_from_env())
         except (FileNotFoundError, FileExistsError, RuntimeError, ValueError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
