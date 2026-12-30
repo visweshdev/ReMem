@@ -48,7 +48,7 @@ LH = 30                                     # terminal line height
 TX, TY, TW, TH = 70, 230, W - 140, 760      # terminal window box
 MAX_LINES = (TH - 70) // LH
 
-# ── script: (kind, payload) ───────────────────────────────────────────────────
+# script: (kind, payload)
 # kinds: title, step (number, caption, detail), cmd (prompt, text), out (lines with colour), pause (seconds),
 #        code (filename, lines), end
 P0 = r"PS C:\Projects>"
@@ -150,7 +150,7 @@ def demo_lines():
     return [(ln, colour_demo(ln)) for ln in lines]
 
 
-# ── drawing ───────────────────────────────────────────────────────────────────
+# drawing
 def base(step: tuple | None, progress: float) -> Image.Image:
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)

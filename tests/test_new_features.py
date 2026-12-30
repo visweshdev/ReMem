@@ -13,7 +13,7 @@ from tests.conftest import mk_cand, mk_scored
 DAY = 86400.0
 
 
-# ── similarity guard ───────────────────────────────────────────────────────────
+# similarity guard
 
 def _guard_system(embedder, a_class_evidence):
     cfg = SystemConfig(
@@ -59,7 +59,7 @@ def test_guard_respects_token_budget(embedder):
     assert ctx.tokens_used <= 3 and "A" not in [s.cand.fact_id for s in ctx.selected]
 
 
-# ── Thompson exploration ───────────────────────────────────────────────────────
+# Thompson exploration
 
 def test_thompson_bonus_is_deterministic_zero_mean_and_shrinks_with_evidence(embedder):
     cfg = SystemConfig(name="t", ranker="heuristic", outcome_feedback=True,
@@ -78,7 +78,7 @@ def test_thompson_bonus_is_deterministic_zero_mean_and_shrinks_with_evidence(emb
     assert std(thick) < 0.4 * std(thin)
 
 
-# ── schema learning ────────────────────────────────────────────────────────────
+# schema learning
 
 def _schema_detector(embedder, **kw):
     led = MemoryLedger()
@@ -130,7 +130,7 @@ def test_schema_learning_is_off_by_default(embedder):
     assert det.schema_evidence == {} and not det.learned_exclusive
 
 
-# ── cheaper leave-one-out ──────────────────────────────────────────────────────
+# cheaper leave-one-out
 
 def test_ambiguous_only_loo_replays_just_the_uncertain_memories():
     ctx = [mk_scored("both", 0.9, text="payments eu-west-1"),                # cited + used  -> 1.0, no replay

@@ -69,7 +69,7 @@ RECORD_SYSTEMS = {"A_vector", "B_static", "C_remem"}
 CURVE_BINS = 10
 
 
-# ── worker ─────────────────────────────────────────────────────────────────────
+# worker
 
 def code_fingerprint() -> str:
     """Hash of everything that can change a job's result: library code, system configs, trained models."""
@@ -161,7 +161,7 @@ def run_job(job: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-# ── orchestration ──────────────────────────────────────────────────────────────
+# orchestration
 
 def build_jobs(args, out_dir: Path, cache: Path) -> tuple[list[dict], list[tuple]]:
     families = list(HEADLINE_FAMILIES) + list(EXTRA_FAMILIES)

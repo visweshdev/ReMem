@@ -53,7 +53,7 @@ class MemoryLedger:
             self._df.update(set(content_tokens(rec.original_text)))
         self._df_stale = False
 
-    # ── lifecycle ──────────────────────────────────────────────────────────────
+    # lifecycle
     def tick(self) -> int:
         self.step += 1
         return self.step
@@ -116,7 +116,7 @@ class MemoryLedger:
         self.log(rec, "STATE_CHANGE", f"{old.value} -> {new.value}: {why}", rec.last_utility)
         return True
 
-    # ── statistics (posterior over "contributes when shown") ───────────────────
+    # statistics (posterior over "contributes when shown")
     def exposures(self, rec: MemoryRecord) -> int:
         """Times shown inside a *successful* task. Failed tasks give no evidence of uselessness."""
         return rec.n_success_ctx
@@ -138,13 +138,13 @@ class MemoryLedger:
     def class_stats(self, rec: MemoryRecord, task_class: str) -> ClassStats:
         return rec.classes.setdefault(task_class, ClassStats())
 
-    # ── corpus statistics used by compression ──────────────────────────────────
+    # corpus statistics used by compression
     def df_fraction(self, token: str) -> float:
         self._ensure_df()
         n = max(1, len(self.records))
         return self._df.get(token, 0) / n
 
-    # ── views ──────────────────────────────────────────────────────────────────
+    # views
     def state_counts(self) -> dict[str, int]:
         c = Counter(r.state.value for r in self.records.values())
         return {s.value: c.get(s.value, 0) for s in MemState}
@@ -156,7 +156,7 @@ class MemoryLedger:
     def total_tokens(self) -> int:
         return sum(r.original_tokens for r in self.records.values())
 
-    # ── persistence ────────────────────────────────────────────────────────────
+    # persistence
     def to_dict(self) -> dict:
         def rec_dict(r: MemoryRecord) -> dict:
             return {

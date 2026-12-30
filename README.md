@@ -68,7 +68,7 @@ mem.feedback(hits.search_id, success=True, used_ids=[hits.items[0].id])      # w
 
 > [!NOTE]
 > Calling `ReMem("my_memory")` without an `embedder` falls back to the offline `ConceptHashEmbedder` and emits a
-> `UserWarning` — fine for unit tests and offline demos, weak for real natural-language queries. Use
+> `UserWarning` - fine for unit tests and offline demos, weak for real natural-language queries. Use
 > `SentenceTransformerEmbedder()` (or `OpenAIEmbedder`) in practice.
 
 Three calls: **add** facts, **search** before answering, **feedback** after. `mem.inspect(id)` shows any memory's state, credit
@@ -146,12 +146,12 @@ as a failure, and moving on without one counts as a weak success. See [Claude De
 
 ## Integrations & tools
 
-Core ReMem needs only `numpy` and `pyyaml`. Optional extras plug into your stack — full snippets and configuration live in [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md):
+Core ReMem needs only `numpy` and `pyyaml`. Optional extras plug into your stack - full snippets and configuration live in [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md):
 
-- **Embeddings & vector stores** — local `sentence-transformers`, `OpenAIEmbedder`, `FaissBackend`, and persistent `ChromaBackend` ([guide](docs/INTEGRATIONS.md#real-embeddings-and-vector-stores))
-- **Conversation extraction** — `LLMFactExtractor` + `LLMUpdateChecker` via `mem.add_conversation(...)` ([guide](docs/INTEGRATIONS.md#facts-from-raw-conversations-llm-extraction))
-- **LangChain retriever** — drop-in `ReMemRetriever` with outcome feedback ([guide](docs/INTEGRATIONS.md#langchain-retriever) · [`examples/langchain_retriever.py`](examples/langchain_retriever.py))
-- **Inspection & token budgets** — self-contained HTML dashboard (`remem.viz.dashboard`), ledger CLI inspector, and optional `tiktoken` counting ([guide](docs/INTEGRATIONS.md#dashboard-inspector-and-token-counting))
+- **Embeddings & vector stores**: local `sentence-transformers`, `OpenAIEmbedder`, `FaissBackend`, and persistent `ChromaBackend` ([guide](docs/INTEGRATIONS.md#real-embeddings-and-vector-stores))
+- **Conversation extraction**: `LLMFactExtractor` + `LLMUpdateChecker` via `mem.add_conversation(...)` ([guide](docs/INTEGRATIONS.md#facts-from-raw-conversations-llm-extraction))
+- **LangChain retriever**: drop-in `ReMemRetriever` with outcome feedback ([guide](docs/INTEGRATIONS.md#langchain-retriever) · [`examples/langchain_retriever.py`](examples/langchain_retriever.py))
+- **Inspection & token budgets**: self-contained HTML dashboard (`remem.viz.dashboard`), ledger CLI inspector, and optional `tiktoken` counting ([guide](docs/INTEGRATIONS.md#dashboard-inspector-and-token-counting))
 
 ## Evaluation & Limitations
 

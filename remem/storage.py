@@ -399,7 +399,7 @@ class SQLiteStore:
                 pass
             raise
 
-    # ── metadata ───────────────────────────────────────────────────────────────
+    # metadata
     def get_meta(self, key: str) -> str | None:
         row = self._exec_retry("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
         return None if row is None else str(row[0])
@@ -435,7 +435,7 @@ class SQLiteStore:
         row = self._exec_retry("SELECT MAX(version) FROM schema_version").fetchone()
         return int(row[0]) if row and row[0] is not None else 0
 
-    # ── facts ──────────────────────────────────────────────────────────────────
+    # facts
     def insert_fact(self, fact: StoredFact, vec: list[float] | np.ndarray | None, emb_key: str) -> int:
         cur = self._conn.execute(
             """
@@ -475,7 +475,7 @@ class SQLiteStore:
             out.append((seq, fact, _decode_vec(blob), emb_key))
         return out
 
-    # ── memory_state ───────────────────────────────────────────────────────────
+    # memory_state
     def upsert_states(self, records: Iterable[MemoryRecord], updated_rev: int) -> int:
         params = [_record_to_params(rec, updated_rev) for rec in records]
         if not params:
@@ -493,7 +493,7 @@ class SQLiteStore:
             ).fetchall()
         return [_record_from_row(row) for row in rows]
 
-    # ── events ─────────────────────────────────────────────────────────────────
+    # events
     def append_events(self, events: Iterable[tuple[str, LifecycleEvent]]) -> int:
         params = [(fid, ev.step, ev.kind, ev.detail, ev.utility) for fid, ev in events]
         if not params:
@@ -521,7 +521,7 @@ class SQLiteStore:
             grouped.setdefault(str(fid), []).append(_event_from_row(step, kind, detail, util))
         return {fid: _trim_events(lst, MAX_EVENTS) for fid, lst in grouped.items()}
 
-    # ── pending_searches ───────────────────────────────────────────────────────
+    # pending_searches
     def save_pending_search(self, search_id: str, ctx: Context) -> None:
         self._conn.execute(
             """
@@ -590,7 +590,7 @@ class SQLiteStore:
         row = self._exec_retry("SELECT COUNT(*) FROM pending_searches").fetchone()
         return int(row[0]) if row else 0
 
-    # ── full ledger export (for dashboard / ledger_cli) ────────────────────────
+    # full ledger export (for dashboard / ledger_cli)
     def load_ledger(self) -> MemoryLedger:
         led = MemoryLedger()
         led.step = self.get_ledger_step()

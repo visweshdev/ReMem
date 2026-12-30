@@ -9,12 +9,12 @@
 In the earlier LongMemEval knowledge-update rerun (`n = 72`), source-checked ReMem scored **69.4%** vs **62.5%** for plain cosine search (`+6.9 pp`). The paired 95% bootstrap confidence interval was **−5.6 to +18.1 pp**, which spans zero.
 
 With paired discordance rate $p_d \approx 0.25$:
-- At $n = 72$, the 95% CI half-width is $\approx \pm 11.8$ pp — unable to distinguish a real $+6$ pp gain from zero.
+- At $n = 72$, the 95% CI half-width is $\approx \pm 11.8$ pp - unable to distinguish a real $+6$ pp gain from zero.
 - At **$n = 470$** (all non-abstention questions in `longmemeval_s_cleaned.json`), the 95% CI half-width shrinks to $\approx \pm 3.9$ pp, providing >80% power (two-sided $\alpha = 0.05$) to detect a $\ge 5$ pp paired gain.
 
 ## 2. Dataset & Question Coverage
 
-**Benchmark:** `data/longmemeval_s_cleaned.json` (LongMemEval-S, ICLR 2025) — **all 470 non-abstention questions** (`question_id` not ending in `_abs`), spanning all 6 categories:
+**Benchmark:** `data/longmemeval_s_cleaned.json` (LongMemEval-S, ICLR 2025) - **all 470 non-abstention questions** (`question_id` not ending in `_abs`), spanning all 6 categories:
 
 | Question type | Count |
 |---|---:|
@@ -32,14 +32,14 @@ No questions are dropped post-hoc. Both overall metrics (all 470) and per-catego
 
 All arms share the exact same embedder (`sentence-transformers` `all-MiniLM-L6-v2`), identical per-question history cutoff (`turn_date <= question_date`), identical `k = 5` retrieval cap, identical answer prompt/model, and identical judge prompt/model.
 
-1. **`plain_search`** — Pure cosine similarity over raw conversation turns (no extraction, no recency weighting, no retirement).
-2. **`newest_fact`** — Recency / overwrite baseline:
+1. **`plain_search`**: Pure cosine similarity over raw conversation turns (no extraction, no recency weighting, no retirement).
+2. **`newest_fact`**: Recency / overwrite baseline:
    - *Retrieval mode (judge-free):* similarity-filtered candidates ranked newest-first (recency-dominant baseline).
    - *End-to-end QA mode:* LLM-extracted facts with key-overwrite replacement (newest fact per `(entity, attribute)` retires older facts on the same key).
-3. **`remem`** — ReMem library defaults (`default_config(top_k=5)`):
+3. **`remem`**: ReMem library defaults (`default_config(top_k=5)`):
    - *Retrieval mode:* heuristic utility (similarity + recency + similarity guard).
    - *End-to-end QA mode:* LLM-extracted facts + source-checked supersession (`LLMUpdateChecker.check_with_sources`) with original source excerpts shown alongside facts.
-4. **`mem0`** — Established external baseline ([`mem0ai`](https://github.com/mem0ai/mem0)) configured via `mem0.Memory.from_config(...)` using the exact same local embedder and LLM backend, retrieving `limit = 5` memories per question.
+4. **`mem0`**: Established external baseline ([`mem0ai`](https://github.com/mem0ai/mem0)) configured via `mem0.Memory.from_config(...)` using the exact same local embedder and LLM backend, retrieving `limit = 5` memories per question.
 
 ## 4. Primary & Secondary Success Measures
 

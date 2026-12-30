@@ -54,7 +54,7 @@ def get_memory() -> ReMem:
         return _mem
 
 
-# ── tool implementations (plain functions so they can be unit-tested without an MCP client) ──
+# tool implementations (plain functions so they can be unit-tested without an MCP client)
 
 def _auto_enabled() -> bool:
     return os.environ.get("REMEM_AUTO_FEEDBACK", "1").strip().lower() not in ("0", "false", "no", "off")

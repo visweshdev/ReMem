@@ -255,7 +255,7 @@ def _write_failures(out: Path, fa: dict) -> None:
     (out / "failure_analysis.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
-# ── plots ──────────────────────────────────────────────────────────────────────
+# plots
 
 def _bar_by_family(ax, main, systems, families, metric, scale=1.0):
     n = len(systems)

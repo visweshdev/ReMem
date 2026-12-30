@@ -30,7 +30,7 @@ def _sigmoid(x):
     return 1.0 / (1.0 + np.exp(-np.clip(x, -30, 30)))
 
 
-# ── transparent baseline ────────────────────────────────────────────────────────
+# transparent baseline
 
 #: weights of the transparent score. Units are cosine-similarity points. Rationale:
 #: similarity dominates; recency/confidence are small tie-breakers; outcome terms are large
@@ -84,7 +84,7 @@ class HeuristicUtility:
         return total, prob, comps
 
 
-# ── learned model ───────────────────────────────────────────────────────────────
+# learned model
 
 @dataclass
 class FitReport:

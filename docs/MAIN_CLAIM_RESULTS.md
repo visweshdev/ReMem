@@ -4,7 +4,7 @@
 **Raw output:** [`results/main_claim_retrieval/main_claim_retrieval.json`](../results/main_claim_retrieval/main_claim_retrieval.json)
 **Date:** 2026-12-25
 **Embedder:** `sentence-transformers/all-MiniLM-L6-v2`
-**Dataset:** `data/longmemeval_s_cleaned.json` — all **470** non-abstention questions across all 6 categories.
+**Dataset:** `data/longmemeval_s_cleaned.json` - all **470** non-abstention questions across all 6 categories.
 
 ## 1. Judge-Free Retrieval Results (`n = 470`)
 
@@ -44,7 +44,7 @@ Following Section 5 of [`docs/MAIN_CLAIM_PROTOCOL.md`](MAIN_CLAIM_PROTOCOL.md):
 
 1. **What IS statistically verified at $n = 470$:**
    - ReMem beats `plain_search` on `turn_recall@5` (**+1.91 pp**, 95% CI **[+0.43, +3.40]**, $p = 0.0225$) and on `newest_evidence@5` (**+2.55 pp**, 95% CI **[+1.28, +4.04]**, 12–0 wins, $p = 0.0005$), with **zero regressions** across all 6 question categories, and beats a pure recency-first `newest_fact` baseline by **+37.87 pp** ($p < 10^{-6}$).
-   - However, the gain over `plain_search` on single-shot raw-turn retrieval is **small (~2 pp)** and comes from ReMem's recency + similarity-guard ranking — not from supersession or outcome feedback (which are inactive on single-shot raw turns).
+   - However, the gain over `plain_search` on single-shot raw-turn retrieval is **small (~2 pp)** and comes from ReMem's recency + similarity-guard ranking - not from supersession or outcome feedback (which are inactive on single-shot raw turns).
 
 2. **What is NOT yet proven (narrowed claim):**
    - **End-to-end 470-question LLM QA + Mem0 comparison** (`--mode qa --include-mem0`) has not yet been executed because `mem0ai` is not installed in the test environment and 470-question LLM extraction + 30B judging requires an extended local Ollama or API run.

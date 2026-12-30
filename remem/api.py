@@ -204,7 +204,7 @@ class ReMem:
     def __exit__(self, *_exc: object) -> None:
         self.close()
 
-    # ── writing ────────────────────────────────────────────────────────────────
+    # writing
     def add(self, text: str, *, entity: str | None = None, attribute: str | None = None, role: str = "state",
             when: float | None = None, fact_id: str | None = None, update: str = "check",
             source: str | None = None) -> str:
@@ -325,7 +325,7 @@ class ReMem:
         self._events_loaded.add(fact.fact_id)
         return fact
 
-    # ── reading ────────────────────────────────────────────────────────────────
+    # reading
     def search(self, query: str, *, k: int | None = None, task: str = "default", as_of: float | None = None,
                budget_tokens: int | None = None, now: float | None = None) -> SearchResult:
         """Retrieve the memories most likely to help with `query`. `task` groups similar requests so that
@@ -418,7 +418,7 @@ class ReMem:
         return Hit(candidate.cand.fact_id, candidate.text, round(candidate.prob, 4), round(candidate.cand.sim, 4),
                    candidate.state, candidate.reason, fact.source if fact else None, fact.time if fact else None)
 
-    # ── feedback ───────────────────────────────────────────────────────────────
+    # feedback
     def feedback(self, search_id: str, success: bool, *, used_ids: list[str] | None = None,
                  answer: str | None = None, replay: Callable[[list[Hit]], bool] | None = None) -> dict[str, float]:
         """Report how the task that used `search_id` went. `used_ids`: the memories you actually relied on
@@ -487,7 +487,7 @@ class ReMem:
         return self.system.observe(ctx, AgentTrace(answer=answers, cited_ids=cited, tool_args={}),
                                    Outcome(success=bool(success)), replay=replay_hits if replay is not None else None)
 
-    # ── inspection ─────────────────────────────────────────────────────────────
+    # inspection
     def inspect(self, fact_id: str) -> dict[str, Any]:
         with self._lock:
             self._sync_if_stale()
@@ -526,7 +526,7 @@ class ReMem:
             return [{"id": r.fact_id, "state": r.state.value, "text": r.original_text, "shown": r.n_retrieved,
                      "credited": round(r.n_credited, 3)} for r in recs[:limit]]
 
-    # ── persistence ────────────────────────────────────────────────────────────
+    # persistence
     def save(self) -> None:
         if self.path is None:
             return

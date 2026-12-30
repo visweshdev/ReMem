@@ -47,7 +47,7 @@ class RetentionPolicy:
         self.a = prior_a
         self.b = prior_b
 
-    # ── effective state used for ranking ───────────────────────────────────────
+    # effective state used for ranking
     def effective_state(self, rec: MemoryRecord, task_class: str) -> MemState:
         if self.cfg.mode != "adaptive":
             return MemState.ACTIVE if rec.state != MemState.INVALIDATED else rec.state
@@ -63,7 +63,7 @@ class RetentionPolicy:
             return rec.text, rec.tokens
         return rec.original_text, rec.original_tokens
 
-    # ── transitions after feedback ─────────────────────────────────────────────
+    # transitions after feedback
     def update(self, rec: MemoryRecord) -> None:
         if self.cfg.mode != "adaptive" or rec.state == MemState.INVALIDATED:
             return
@@ -107,7 +107,7 @@ class RetentionPolicy:
         rec.text, rec.tokens = rec.original_text, rec.original_tokens
         self.ledger.set_state(rec, MemState.ACTIVE, why)
 
-    # ── control policy ─────────────────────────────────────────────────────────
+    # control policy
     def frequency_prune(self, step: int) -> None:
         """Control: archive any memory old enough whose retrieval *count* is low. Ignores outcomes."""
         cfg = self.cfg

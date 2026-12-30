@@ -114,7 +114,7 @@ class SystemConfig:
     collect_exploration: int = 0         # extra random pool items shown per task (trace collection only)
 
 
-# ── dict <-> dataclass ──────────────────────────────────────────────────────────
+# dict <-> dataclass
 
 def from_dict(cls: type, data: dict[str, Any]):
     """Recursively build dataclass `cls` from a dict; unknown keys raise (typos fail loudly)."""

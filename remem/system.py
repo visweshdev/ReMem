@@ -81,7 +81,7 @@ class ReMemSystem:
             from remem_sim.baselines.rmm import RMMReranker
             self.rmm = RMMReranker(embedder.dim, lr=cfg.utility.rmm_lr, tau=cfg.utility.rmm_tau, seed=seed)
 
-    # ── construction helpers ───────────────────────────────────────────────────
+    # construction helpers
     def _build_ranker(self):
         c = self.cfg
         if c.ranker in ("sim", "rmm"):
@@ -107,7 +107,7 @@ class ReMemSystem:
             self._emb_cache[text] = v
         return v
 
-    # ── ingestion ──────────────────────────────────────────────────────────────
+    # ingestion
     def prepare_record(self, fact: IngestedFact) -> MemoryRecord:
         return self.ledger.make_record(
             fact_id=fact.fact_id, text=fact.text, time=fact.time,
@@ -126,7 +126,7 @@ class ReMemSystem:
         rec = self.prepare_record(fact)
         return self.ingest_record(rec, self.detector.confirmed_updates(rec))
 
-    # ── retrieval ──────────────────────────────────────────────────────────────
+    # retrieval
     def retrieve(
         self,
         task_id: int,
@@ -231,7 +231,7 @@ class ReMemSystem:
             tokens_used=used, latency_ms=latency_ms, pool_size=len(pool),
         )
 
-    # ── exploration and safeguards ─────────────────────────────────────────────
+    # exploration and safeguards
     def _thompson_bonus(self, rec) -> float:
         """c * (theta - posterior mean), theta ~ Beta over the memory's contribution rate.
 
@@ -293,7 +293,7 @@ class ReMemSystem:
         order = {s.cand.fact_id: i for i, s in enumerate(scored)}
         return sorted(out, key=lambda s: order[s.cand.fact_id])
 
-    # ── feedback ───────────────────────────────────────────────────────────────
+    # feedback
     def observe(
         self,
         ctx: Context,

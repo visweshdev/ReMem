@@ -22,7 +22,7 @@ from remem_sim.eval.world import Task, World
 Pools = dict[int, tuple[list[Candidate], float]]
 
 
-# ── candidate pools (backend replay) ───────────────────────────────────────────
+# candidate pools (backend replay)
 
 def stored_from_world(f, session: str) -> StoredFact:
     return StoredFact(
@@ -49,7 +49,7 @@ def build_pools(world: World, backend: Backend, k: int) -> Pools:
     return pools
 
 
-# ── records ────────────────────────────────────────────────────────────────────
+# records
 
 @dataclass
 class TaskRecord:

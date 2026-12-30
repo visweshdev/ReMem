@@ -62,7 +62,7 @@ class ContradictionDetector:
         self.schema_log: list[tuple[int, str, float, float]] = []  # (ledger step, attr, e, m) when an attribute was learned
         self._cue_tokens = {t for cue in cfg.update_cues for t in content_tokens(cue)} | set(cfg.update_cues)
 
-    # ── ingest-time detection ──────────────────────────────────────────────────
+    # ingest-time detection
     def keys_of(self, rec: MemoryRecord) -> list[Key]:
         return [(e.lower(), a.lower()) for e in rec.entities for a in rec.attribute_keys]
 
@@ -174,7 +174,7 @@ class ContradictionDetector:
             self.pending.setdefault(key[1], []).append((old.fact_id, new.fact_id))
         return None
 
-    # ── schema learning ────────────────────────────────────────────────────────
+    # schema learning
     def is_exclusive(self, attr: str) -> bool:
         a = attr.lower()
         return a in {x.lower() for x in self.cfg.exclusive_attributes} or a in self.learned_exclusive
@@ -259,7 +259,7 @@ class ContradictionDetector:
             for a in old.attribute_keys:
                 self._evidence(a, e=1.0)
 
-    # ── outcome-aware path ─────────────────────────────────────────────────────
+    # outcome-aware path
     def on_failure_blame(self, rec: MemoryRecord) -> Conflict | None:
         """A failed action relied on `rec`; if a newer fact exists on the same key, supersede it."""
         if not (self.cfg.enabled and self.cfg.outcome_invalidation) or rec.state == MemState.INVALIDATED:
@@ -289,7 +289,7 @@ class ContradictionDetector:
             self.pending[key[1]] = [p for p in self.pending.get(key[1], []) if p[0] != rec.fact_id]
         return c
 
-    # ── confidence decay ───────────────────────────────────────────────────────
+    # confidence decay
     def decay(self, now: float) -> None:
         """Half-life decay of confidence for memories on *volatile* attributes (ones observed to change).
 
@@ -313,7 +313,7 @@ class ContradictionDetector:
                     rec.confidence = new_conf
                     self.ledger.mark_dirty(fid)
 
-    # ── validity ───────────────────────────────────────────────────────────────
+    # validity
     @staticmethod
     def valid_at(rec: MemoryRecord, ref: float) -> bool:
         if rec.valid_from > ref:

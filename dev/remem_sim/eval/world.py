@@ -128,7 +128,7 @@ class Vocab:
         return tuple(a.name for a in self.attrs.values() if a.exclusive)
 
 
-# ── parsing (the agent's "reading comprehension") ──────────────────────────────
+# parsing (the agent's "reading comprehension")
 
 def parse_text(text: str, vocab: Vocab) -> tuple[str, str, str] | None:
     """Return (subject, attribute, value) if `text` asserts exactly one attribute value for one entity.
@@ -155,7 +155,7 @@ def parse_text(text: str, vocab: Vocab) -> tuple[str, str, str] | None:
     return subs[0], attr, next(iter(values))
 
 
-# ── dataclasses ────────────────────────────────────────────────────────────────
+# dataclasses
 
 @dataclass
 class WorldFact:
@@ -223,7 +223,7 @@ class World:
         return {f"{s}.{a}": self.truth(s, a, ref)[0] for s, a in task.slots}
 
 
-# ── family parameters ──────────────────────────────────────────────────────────
+# family parameters
 
 @dataclass(frozen=True)
 class FamilyParams:
@@ -289,7 +289,7 @@ CORE_FAMILIES = (
 )
 
 
-# ── generator ──────────────────────────────────────────────────────────────────
+# generator
 
 def make_world(family: str | FamilyParams, seed: int, overrides: dict[str, Any] | None = None) -> World:
     p = FAMILIES[family] if isinstance(family, str) else family
